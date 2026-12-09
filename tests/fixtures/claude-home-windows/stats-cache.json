@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "lastComputedDate": "2026-11-20",
+  "dailyActivity": [
+    {
+      "date": "2026-11-20",
+      "messageCount": 6,
+      "sessionCount": 1,
+      "toolCallCount": 1
+    }
+  ],
+  "totalSessions": 1,
+  "totalMessages": 6
+}

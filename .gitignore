@@ -1,0 +1,17 @@
+# Private project notes
+docs/
+CLAUDE.md
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Dependencies and generated output
+node_modules/
+dist/
+out/
+coverage/
+wrapped/
+*.log

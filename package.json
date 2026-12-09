@@ -1,0 +1,26 @@
+{
+  "name": "claudify-wrapped",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Your year with Claude Code, written up as a performance review, with story cards to share.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "setup": "git config core.hooksPath .githooks",
+    "test": "node scripts/run-tests.js",
+    "fixtures": "node tests/fixtures/generate.js",
+    "scan:public": "node scripts/scan-public.js"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.2"
+  },
+  "homepage": "https://github.com/subhan75/Claudify-Wrapped",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/subhan75/Claudify-Wrapped.git"
+  },
+  "bugs": "https://github.com/subhan75/Claudify-Wrapped/issues",
+  "license": "MIT"
+}

@@ -1,0 +1,427 @@
+{
+  "year": 2026,
+  "deck": "full",
+  "coverage": {
+    "overall": {
+      "from": 1772528400000,
+      "to": 1796127000000,
+      "label": "Mar 3 – Dec 1",
+      "days": 274
+    },
+    "sources": {
+      "history": {
+        "from": 1772733600000,
+        "to": 1795165440000,
+        "label": "Mar 5 – Nov 20",
+        "days": 260
+      },
+      "sessions": {
+        "from": 1795165200000,
+        "to": 1796127000000,
+        "label": "Nov 20 – Dec 1",
+        "days": 12
+      },
+      "git": {
+        "from": 1772528400000,
+        "to": 1773172800000,
+        "label": "Mar 3 – Mar 10",
+        "days": 8
+      }
+    },
+    "framing": "Your Wrapped starts Mar 3, the day we first shipped together.",
+    "quietMonths": [
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct"
+    ],
+    "machine": "This machine only."
+  },
+  "basis": {
+    "kind": "claude",
+    "label": "commits made with Claude"
+  },
+  "totals": {
+    "activeDays": 10,
+    "lines": 2431,
+    "commits": 22
+  },
+  "archetype": {
+    "id": "weekend-warrior",
+    "name": "The Weekend Warrior",
+    "hint": {
+      "id": "shipper",
+      "name": "The Shipper"
+    },
+    "evidence": [
+      {
+        "label": "activity on weekends",
+        "value": "22%"
+      },
+      {
+        "label": "active days",
+        "value": 10
+      },
+      {
+        "label": "prompts",
+        "value": 5
+      }
+    ],
+    "qualified": []
+  },
+  "achievements": {
+    "total": 16,
+    "unlocked": [],
+    "locked": [
+      {
+        "id": "marie-kondo",
+        "hint": "Delete far more than you add, in one go."
+      },
+      {
+        "id": "subagent-swarm",
+        "hint": "Send in a crowd of helpers at once."
+      },
+      {
+        "id": "comeback",
+        "hint": "Keep going back to a broken file until it gives in."
+      },
+      {
+        "id": "absolutely-right",
+        "hint": "Be right. Very often."
+      },
+      {
+        "id": "iron-streak",
+        "hint": "Show up two weeks running."
+      },
+      {
+        "id": "holiday-hacker",
+        "hint": "Commit when everyone else is celebrating."
+      },
+      {
+        "id": "esc-enthusiast",
+        "hint": "Cut me off. A lot."
+      },
+      {
+        "id": "polite",
+        "hint": "Mind your manners."
+      },
+      {
+        "id": "context-overflow",
+        "hint": "Talk until I run out of room."
+      },
+      {
+        "id": "three-am",
+        "hint": "Some commits only happen in the dark."
+      },
+      {
+        "id": "ship-it-friday",
+        "hint": "Friday evenings are for shipping."
+      },
+      {
+        "id": "polyglot-week",
+        "hint": "Speak many languages in seven days."
+      },
+      {
+        "id": "monorepo-mood",
+        "hint": "Touch everything at once."
+      },
+      {
+        "id": "skill-collector",
+        "hint": "Teach me a few tricks."
+      },
+      {
+        "id": "commit-poet",
+        "hint": "Write a commit message worth reading."
+      },
+      {
+        "id": "hello-world",
+        "hint": "Everyone starts somewhere."
+      }
+    ]
+  },
+  "moments": {
+    "day": {
+      "date": "2026-03-08",
+      "label": "Mar 8",
+      "commits": 3,
+      "lines": 339,
+      "started": "10:00am",
+      "stopped": "6:00pm",
+      "subjects": [
+        "feat: something",
+        "feat: something",
+        "feat: something"
+      ]
+    },
+    "saga": {
+      "kind": "session",
+      "date": "2026-11-20",
+      "label": "Nov 20",
+      "project": "sample-app",
+      "prompts": 3,
+      "corrections": 1,
+      "hours": 0.2,
+      "opening": "add a login page",
+      "pushback": [
+        "no, that is wrong"
+      ]
+    }
+  },
+  "nextYear": {
+    "repeatedPrompts": [],
+    "unusedFeatures": [
+      "skills",
+      "MCP servers",
+      "plan mode"
+    ]
+  },
+  "headline": {
+    "commits": 24,
+    "withClaude": 22,
+    "share": 0.9166666666666666,
+    "message": "My name is on more of this than not.",
+    "lines": 2431,
+    "repos": 2
+  },
+  "stack": {
+    "languages": [
+      {
+        "name": "JavaScript",
+        "lines": 220
+      }
+    ],
+    "repos": 2,
+    "topRepos": [
+      {
+        "name": "sample-app",
+        "yours": 12,
+        "withClaude": 11
+      },
+      {
+        "name": "side-project",
+        "yours": 12,
+        "withClaude": 11
+      }
+    ]
+  },
+  "clock": {
+    "grid": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        2,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "peakHour": 9,
+    "label": "You're a 9am person.",
+    "afterMidnightShare": 0
+  },
+  "toolbox": {
+    "filesEdited": 1,
+    "commandsRun": 1,
+    "filesRead": 0,
+    "subagentRuns": 1,
+    "topSkills": [],
+    "topMcpServers": []
+  },
+  "relationship": {
+    "prompts": 5,
+    "corrections": 1,
+    "absolutelyRight": 1,
+    "please": 1,
+    "thanks": 1,
+    "interrupts": 1
+  },
+  "bill": {
+    "usd": 0,
+    "tokens": 900,
+    "unpricedTokens": 0,
+    "pricesChecked": "2026-12-08",
+    "from": 1795165260000,
+    "to": 1796127000000
+  },
+  "privateNames": [
+    "acme",
+    "sample-app"
+  ]
+}

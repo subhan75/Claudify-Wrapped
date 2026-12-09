@@ -1,0 +1,12 @@
+{
+  "name": "claudify-wrapped",
+  "description": "Claudify Wrapped: your year with Claude Code as a performance review.",
+  "owner": { "name": "subhan75", "url": "https://github.com/subhan75" },
+  "plugins": [
+    {
+      "name": "claudify-wrapped",
+      "source": "./",
+      "description": "Your year with Claude Code, written up as a performance review, with story cards to share."
+    }
+  ]
+}
