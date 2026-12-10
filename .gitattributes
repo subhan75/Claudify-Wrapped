@@ -2,3 +2,7 @@
 
 # Fixtures keep their exact bytes: some use CRLF on purpose.
 tests/fixtures/claude-home-*/** -text
+
+# The launch video and its poster are binary.
+*.mp4 binary
+*.jpg binary

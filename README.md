@@ -4,6 +4,11 @@ Your year with Claude Code, written up as a performance review by the coworker w
 year. It reads your local Claude Code data and your git history, shows you a 15-slide deck, and
 gives you a story card and a post to share. Everything runs on your own computer.
 
+[![Watch the 35-second launch video](media/launch-poster.jpg)](media/claudify-wrapped-launch.mp4)
+
+*The 35-second launch video (click to play). It uses made-up sample data. Music: Sascha Ende
+(CC BY 4.0).*
+
 **Install it by pasting this into Claude Code:**
 
 ```

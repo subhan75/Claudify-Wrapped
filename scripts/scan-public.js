@@ -25,6 +25,11 @@ const KNOWN_FAKES = [
 const SAFE_EMAIL = /@((.+\.)?example(\.[a-z]+)+|((users\.)?noreply\.github\.[a-z]+)(\.example\.com)?|anthropic\.com|host\.example|[a-z]\.co)$/i;
 const GENERIC_NAMES = new Set(['runner', 'runneradmin', 'dev', 'user', 'admin', 'root', 'me', 'test']);
 
+// The README's launch video and its poster are published on purpose. Every other image stays
+// forbidden, so a generated story card can never be committed by mistake.
+const PUBLISHED_MEDIA = new Set(['media/launch-poster.jpg', 'media/claudify-wrapped-launch.mp4']);
+// Binary files have no lines to read; their names are still checked.
+const BINARY = /\.(png|jpe?g|gif|webp|mp4|mov|webm)$/i;
 const FORBIDDEN_FILES = [/^docs\//, /^CLAUDE\.md$/, /(^|\/)\.env(\.|$)/, /\.(pem|key|p12|pfx)$/i, /(^|\/)node_modules\//, /(^|\/)wrapped\//, /settings\.local\.json$/, /\.(png|jpe?g|gif|webp)$/i];
 const PERSONAL_PATHS = [/[A-Za-z]:\\\\?Users\\\\?(?!dev\b|me\b)[A-Za-z0-9][A-Za-z0-9._-]*/, /\/Users\/(?!dev\b|me\b)[A-Za-z0-9][A-Za-z0-9._-]*/, /\/home\/(?!me\b|user\b|dev\b|runner\b)[A-Za-z0-9][A-Za-z0-9._-]*/];
 // In code, "token = …" is a variable, not a secret: only literal-looking keys count there.
@@ -69,7 +74,7 @@ function trackedLines() {
   const out = [];
   for (const file of git('ls-files').split('\n').filter(Boolean)) {
     const full = path.join(ROOT, file);
-    if (!fs.existsSync(full)) continue;
+    if (!fs.existsSync(full) || BINARY.test(file)) continue;
     fs.readFileSync(full, 'utf8').split('\n').forEach((line) => out.push([file, line]));
   }
   return out;
@@ -102,7 +107,7 @@ function checkLine(file, line, words, extraNames, handle) {
 export function scanRepository({ deep = false } = {}) {
   const findings = [];
   for (const file of git('ls-files').split('\n').filter(Boolean)) {
-    if (FORBIDDEN_FILES.some((pattern) => pattern.test(file))) findings.push({ where: file, what: 'a file that must not be published' });
+    if (!PUBLISHED_MEDIA.has(file) && FORBIDDEN_FILES.some((pattern) => pattern.test(file))) findings.push({ where: file, what: 'a file that must not be published' });
   }
   const words = identityWords();
   const handle = String(JSON.parse(fs.readFileSync(path.join(ROOT, '.claude-plugin', 'plugin.json'), 'utf8')).author?.name ?? '').toLowerCase();
