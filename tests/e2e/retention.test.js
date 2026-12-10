@@ -61,6 +61,8 @@ test('cancelling changes nothing and sends nothing', async (t) => {
   assert.deepEqual(fs.readdirSync(configDir), ['settings.json']);
   // Pressing Escape cancels as well.
   await page.getByRole('button', { name: 'Make 2027 complete' }).click();
+  // The dialog opens once the server has described the change, so wait for it before pressing Escape.
+  await page.locator('[data-retention-dialog]').waitFor({ state: 'visible' });
   await page.keyboard.press('Escape');
   await page.locator('[data-retention-dialog]').waitFor({ state: 'hidden' });
   assert.equal(read(file), SETTINGS);

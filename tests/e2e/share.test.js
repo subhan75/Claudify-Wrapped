@@ -160,6 +160,8 @@ test('keys, emails, links, paths and repository names never reach the card, the 
   for (const secret of PLANTED) assert.ok(!drawn.includes(secret), `the card shows ${secret}`);
 
   await page.getByRole('button', { name: 'Save card' }).click();
+  // One message at a time: wait for the save, or its message can replace the copy's.
+  await page.locator('[data-status]', { hasText: 'Saved the card to' }).waitFor();
   await page.getByRole('button', { name: 'Copy post' }).click();
   await page.locator('[data-status]', { hasText: 'Copied your post' }).waitFor();
   const clipboard = await readClipboard(page);
