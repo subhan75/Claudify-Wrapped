@@ -58,7 +58,10 @@ Type the command. Claude:
 
 1. reads your data and tells you exactly which dates it found,
 2. asks which mode you want, before showing anything,
-3. opens the deck in your browser,
+3. opens your review in your browser as a sealed, confidential file. Press and hold the seal (or
+   hold Space) to break it. The file fills in with your days, sessions and first prompt of the
+   year, then **Read the full review** takes you through the slides. **Skip to the review** goes
+   straight there. Dare mode opens with its own sealed envelope instead,
 4. writes your review while you tap through. This takes about two minutes, and the slides fill in
    by themselves.
 
@@ -92,6 +95,9 @@ You attach the card and paste the post yourself. Nothing is posted for you.
 - **Before you share:** keys, emails, links, file paths and project names are taken out of the card
   and the post, and you are told what was removed. You can allow a project name back in, one at a
   time.
+- **The opening file** shows your first prompt of the year, on your screen only. It never goes on
+  the card or in the post, and if it contains a key, email, link, path or project name it is
+  replaced with "Contents withheld."
 - **Dare mode** uses lines written without any of your prompts, and blocks every project name.
 - **Make 2027 complete** is an optional button on the 2027 slide. Claude Code deletes saved sessions
   after 30 days by default. This button sets `cleanupPeriodDays` to 400 in your Claude Code
