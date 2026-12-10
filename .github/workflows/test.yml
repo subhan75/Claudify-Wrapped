@@ -21,5 +21,5 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
-      - run: npm ci --ignore-scripts
+      - run: npm ci --prefix tests --ignore-scripts
       - run: npm test

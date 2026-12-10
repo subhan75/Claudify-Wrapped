@@ -13,9 +13,6 @@
     "fixtures": "node tests/fixtures/generate.js",
     "scan:public": "node scripts/scan-public.js"
   },
-  "devDependencies": {
-    "playwright-core": "1.65.2"
-  },
   "homepage": "https://github.com/subhan75/Claudify-Wrapped",
   "repository": {
     "type": "git",

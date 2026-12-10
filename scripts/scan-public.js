@@ -25,7 +25,7 @@ const KNOWN_FAKES = [
 const SAFE_EMAIL = /@((.+\.)?example(\.[a-z]+)+|((users\.)?noreply\.github\.[a-z]+)(\.example\.com)?|anthropic\.com|host\.example|[a-z]\.co)$/i;
 const GENERIC_NAMES = new Set(['runner', 'runneradmin', 'dev', 'user', 'admin', 'root', 'me', 'test']);
 
-const FORBIDDEN_FILES = [/^docs\//, /^CLAUDE\.md$/, /(^|\/)\.env(\.|$)/, /\.(pem|key|p12|pfx)$/i, /^node_modules\//, /(^|\/)wrapped\//, /settings\.local\.json$/, /\.(png|jpe?g|gif|webp)$/i];
+const FORBIDDEN_FILES = [/^docs\//, /^CLAUDE\.md$/, /(^|\/)\.env(\.|$)/, /\.(pem|key|p12|pfx)$/i, /(^|\/)node_modules\//, /(^|\/)wrapped\//, /settings\.local\.json$/, /\.(png|jpe?g|gif|webp)$/i];
 const PERSONAL_PATHS = [/[A-Za-z]:\\\\?Users\\\\?(?!dev\b|me\b)[A-Za-z0-9][A-Za-z0-9._-]*/, /\/Users\/(?!dev\b|me\b)[A-Za-z0-9][A-Za-z0-9._-]*/, /\/home\/(?!me\b|user\b|dev\b|runner\b)[A-Za-z0-9][A-Za-z0-9._-]*/];
 // In code, "token = …" is a variable, not a secret: only literal-looking keys count there.
 const KEY_VALUE = SECRETS.at(-1);

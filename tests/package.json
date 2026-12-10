@@ -1,0 +1,9 @@
+{
+  "name": "claudify-wrapped-tests",
+  "private": true,
+  "description": "Development-only tools for the tests. Kept apart so installing Claudify Wrapped downloads nothing.",
+  "type": "module",
+  "devDependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

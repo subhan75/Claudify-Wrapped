@@ -123,7 +123,7 @@ Delete `~/.claude/skills/claudify-wrapped`, or run `/plugin uninstall claudify-w
 ## Developing
 
 ```sh
-npm ci                  # the only dependency is for browser tests
+npm ci --prefix tests   # browser-test tool, for development only
 npm run setup           # turn on the repository's git hooks (once per clone)
 npm test                # needs Google Chrome or Microsoft Edge for the browser tests
 npm run scan:public     # check nothing private is in the files or their history
