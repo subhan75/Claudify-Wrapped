@@ -158,3 +158,26 @@ test('the product’s own name is never treated as a private name', () => {
   });
   assert.deepEqual(result.privateNames, ['secret-client', 'secret-client-app']);
 });
+
+test('the opening file: one entry per active day, and the earliest prompt of the year', () => {
+  const prompts = [
+    prompt({ sessionId: 'b', time: at(4, 9, 14), text: 'second  thing\nto do' }),
+    prompt({ sessionId: 'a', time: at(3, 2, 22, 41), text: 'first   thing\r\n please' }),
+    prompt({ sessionId: 'c', time: at(4, 9, 15) }),
+  ];
+  const result = stats({ prompts, sessions: sessions(2, at(5, 1)) }, tagged(2, at(6, 1)));
+  assert.equal(Object.keys(result.file.days).length, result.totals.activeDays);
+  assert.equal(result.file.days['2026-04-09'], 2);
+  assert.deepEqual(Object.keys(result.file.days), [...Object.keys(result.file.days)].sort());
+  assert.deepEqual(result.file.firstPrompt, { label: 'Mar 2', time: '10:41pm', text: 'first thing please' });
+  assert.equal(result.file.sessions, 2);
+});
+
+test('the opening file clips a long first prompt and copes with no prompts at all', () => {
+  const long = stats({ prompts: [prompt({ time: at(3, 2), text: 'x'.repeat(400) })] });
+  assert.equal(long.file.firstPrompt.text, `${'x'.repeat(160)}…`);
+  assert.equal(long.file.sessions, undefined);
+  const none = stats({ sessions: sessions(3) });
+  assert.equal(none.file.firstPrompt, null);
+  assert.equal(Object.keys(none.file.days).length, none.totals.activeDays);
+});

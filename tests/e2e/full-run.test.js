@@ -81,7 +81,7 @@ test('installed by cloning: no npm install, the skill sits at the root, and ever
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(m.text()));
   page.on('pageerror', (e) => problems.push(e.message));
   await page.goto(url);
-  await page.getByRole('button', { name: 'Show me now' }).click();
+  await page.getByRole('button', { name: 'Read the full review' }).click();
 
   const stats = JSON.parse(fs.readFileSync(path.join(wrapped, 'stats.json'), 'utf8'));
   const ids = deckFor(stats);

@@ -23,7 +23,7 @@ async function open(t, content, { withConfigDir = true } = {}) {
   const opened = await openDeck(t, browser, stats, { serverOptions: withConfigDir ? { configDir } : {} });
   const writes = [];
   opened.page.on('request', (request) => request.method() === 'POST' && request.url().endsWith('/api/retention') && writes.push(request.url()));
-  await opened.page.getByRole('button', { name: 'Show me now' }).click();
+  await opened.page.getByRole('button', { name: 'Read the full review' }).click();
   while ((await opened.page.locator('section[data-slide]:not([hidden])').getAttribute('data-slide')) !== 'next-year') {
     await opened.page.getByRole('button', { name: 'Next slide' }).click();
   }

@@ -28,7 +28,7 @@ async function open(t, { narration = true, replacements = {}, useStats = stats, 
   const write = (more = replacements) => fs.writeFileSync(path.join(opened.outDir, 'narration.json'), JSON.stringify({ version: 1, ...fullDraft(facts, more) }));
   if (narration) write();
   const { page } = opened;
-  await page.getByRole('button', { name: 'Show me now' }).click();
+  await page.getByRole('button', { name: 'Read the full review' }).click();
   while ((await page.locator('section[data-slide]:not([hidden])').getAttribute('data-slide')) !== 'share') {
     await page.getByRole('button', { name: 'Next slide' }).click();
   }

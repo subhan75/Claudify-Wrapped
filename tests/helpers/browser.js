@@ -58,7 +58,7 @@ export async function openDeck(t, browser, stats, { mode = 'celebrate', viewport
 
 /** Leaves the start screen and returns the ids of the slides, in the order they were shown. */
 export async function clickThrough(page) {
-  await page.getByRole('button', { name: 'Show me now' }).click();
+  await page.getByRole('button', { name: 'Read the full review' }).click();
   const seen = [];
   for (;;) {
     seen.push(await page.locator('section[data-slide]:not([hidden])').getAttribute('data-slide'));

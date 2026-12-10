@@ -15,7 +15,7 @@ const DECKS = { full: fullStats(), 'sessions-only': sessionsOnlyStats(), rookie:
 for (const [name, stats] of Object.entries(DECKS)) {
   test(`${name} deck: every slide shows, in order, with no errors`, async (t) => {
     const { page, problems } = await openDeck(t, browser, stats);
-    assert.match(await page.locator('[data-screen=start]').innerText(), /I’m reading your year/);
+    assert.match(await page.locator('[data-screen=start]').innerText(), /Your file is ready/);
     assert.deepEqual(await clickThrough(page), deckFor(stats));
     assert.deepEqual(problems, []);
   });
@@ -83,7 +83,7 @@ for (const mode of VOICE_MODES) {
 
 test('keyboard arrows move through the deck', async (t) => {
   const { page } = await openDeck(t, browser, DECKS.full);
-  await page.getByRole('button', { name: 'Show me now' }).click();
+  await page.getByRole('button', { name: 'Read the full review' }).click();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('section[data-slide]:not([hidden])').getAttribute('data-slide'), deckFor(DECKS.full)[2]);
@@ -94,28 +94,60 @@ test('keyboard arrows move through the deck', async (t) => {
 
 test('numbers count up and end on the real value', async (t) => {
   const { page } = await openDeck(t, browser, DECKS.full, { reducedMotion: 'no-preference' });
-  await page.getByRole('button', { name: 'Show me now' }).click();
+  await page.getByRole('button', { name: 'Skip to the review' }).click();
   await page.getByRole('button', { name: 'Next slide' }).click(); // the headline
   const number = page.locator('section[data-slide=headline] [data-stat]');
   await number.and(page.locator('[data-done]')).waitFor({ timeout: 4000 });
   assert.equal(await number.textContent(), FORMATS.int(DECKS.full.totals.lines));
 });
 
-test('the loading screen rotates real teasers every three seconds', async (t) => {
-  const { page } = await openDeck(t, browser, DECKS.full, { url: (server) => server.url });
-  await page.clock.install();
-  await page.reload();
-  const teaser = page.locator('.teaser');
-  const first = await teaser.textContent();
-  await page.clock.runFor(3100);
-  const second = await teaser.textContent();
-  assert.notEqual(first, second);
-  assert.match(`${first}|${second}`, /pushed back|Looking at|midnight|kind of builder|expectations/);
+test('the opening file shows real numbers and keeps the results blacked out', async (t) => {
+  const stats = DECKS.full;
+  const { page, problems } = await openDeck(t, browser, stats);
+  const file = page.locator('[data-screen=start]');
+  await page.locator('[data-stage=ready]').waitFor();
+  const valueOf = (label) => file.locator(`dd[data-field="${label}"] .odo`).getAttribute('data-value');
+  assert.equal(await valueOf('Days active'), FORMATS.int(stats.totals.activeDays));
+  assert.equal(await valueOf('Sessions'), FORMATS.int(stats.file.sessions));
+  const ids = deckFor(stats);
+  assert.match(await file.locator('dd[data-field=Codename]').innerText(), new RegExp(`slide ${ids.indexOf('archetype') + 1}$`));
+  assert.match(await file.locator('dd[data-field=Assessment]').innerText(), new RegExp(`slide ${ids.indexOf('review') + 1}$`));
+  const text = await file.innerText();
+  assert.ok(text.includes(stats.file.firstPrompt.text), 'the first prompt is on file');
+  assert.ok(!text.includes(stats.archetype.name), 'the archetype is not given away');
+  const squares = await file.locator('.log').evaluate((log) => {
+    const days = [...log.children].filter((cell) => !cell.classList.contains('blank'));
+    return { days: days.length, lit: days.filter((cell) => cell.style.getPropertyValue('--v')).length };
+  });
+  assert.equal(squares.days, 365, 'one square for each day of 2026');
+  assert.equal(squares.lit, Object.keys(stats.file.days).length, 'a shaded square for each active day');
+  assert.deepEqual(problems, []);
+});
+
+test('the seal opens only when held: letting go early keeps it shut', async (t) => {
+  const { page, problems } = await openDeck(t, browser, DECKS.full, { reducedMotion: 'no-preference' });
+  const file = page.locator('[data-screen=start]');
+  const seal = page.getByRole('button', { name: /Break the seal/ });
+  await seal.focus();
+  await page.keyboard.down(' ');
+  await page.waitForTimeout(300);
+  await page.keyboard.up(' ');
+  assert.equal(await file.getAttribute('data-stage'), 'sealed');
+  assert.match(await page.locator('.hint').innerText(), /Not quite/);
+  assert.equal(await page.getByRole('button', { name: 'Read the full review' }).isVisible(), false);
+
+  await page.keyboard.down(' ');
+  await page.waitForTimeout(1600);
+  await page.keyboard.up(' ');
+  await page.locator('[data-stage=ready]').waitFor({ timeout: 15000 });
+  await page.getByRole('button', { name: 'Read the full review' }).click();
+  await page.locator('section[data-slide=receipt]:not([hidden])').waitFor({ timeout: 5000 });
+  assert.deepEqual(problems, []);
 });
 
 test('the plan price turns the bill into a multiple, and is remembered', async (t) => {
   const { page, outDir, problems } = await openDeck(t, browser, DECKS.full);
-  await page.getByRole('button', { name: 'Show me now' }).click();
+  await page.getByRole('button', { name: 'Read the full review' }).click();
   while ((await page.locator('section[data-slide]:not([hidden])').getAttribute('data-slide')) !== 'bill') {
     await page.getByRole('button', { name: 'Next slide' }).click();
   }
@@ -137,10 +169,10 @@ test('the page itself cannot write without the token', async (t) => {
 
 test('reloading the tab keeps working, and the token is not left in the address', async (t) => {
   const { page, problems } = await openDeck(t, browser, DECKS.full);
-  await page.getByRole('button', { name: 'Show me now' }).waitFor();
+  await page.getByRole('button', { name: 'Read the full review' }).waitFor();
   assert.equal(new URL(page.url()).hash, '');
   await page.reload();
-  await page.getByRole('button', { name: 'Show me now' }).waitFor();
+  await page.getByRole('button', { name: 'Read the full review' }).waitFor();
   assert.deepEqual(await clickThrough(page), deckFor(DECKS.full));
   assert.deepEqual(problems, []);
 });
@@ -154,7 +186,7 @@ test('without the token the page says so instead of showing data', async (t) => 
 
 test('on a phone-sized screen nothing runs off the side', async (t) => {
   const { page } = await openDeck(t, browser, DECKS.full, { viewport: { width: 390, height: 844 } });
-  await page.getByRole('button', { name: 'Show me now' }).click();
+  await page.getByRole('button', { name: 'Read the full review' }).click();
   for (const id of deckFor(DECKS.full)) {
     assert.equal(await page.locator('section[data-slide]:not([hidden])').getAttribute('data-slide'), id);
     const [scroll, width] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);

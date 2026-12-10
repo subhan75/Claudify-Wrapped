@@ -1,6 +1,7 @@
 import { runDare } from './dare.js';
 import { h } from './dom.js';
-import { deckFor, FORMATS, PALETTES, teasers } from './lib.js';
+import { fileScreen } from './file.js';
+import { deckFor, FORMATS, PALETTES } from './lib.js';
 import { BUILDERS, fillNarration } from './slides.js';
 
 // The server puts a one-time token in the address. It moves to this tab's own
@@ -41,25 +42,6 @@ function countUp(element) {
     }
   };
   requestAnimationFrame(step);
-}
-
-function startScreen(ctx, onStart) {
-  const lines = teasers(ctx.stats, ctx.mode);
-  const teaser = h('p', { class: 'teaser', role: 'status' }, lines[0]);
-  let index = 0;
-  const timer = setInterval(() => {
-    index = (index + 1) % lines.length;
-    teaser.textContent = lines[index];
-  }, 3000);
-  const button = h('button', { type: 'button', class: 'primary', onclick: () => { clearInterval(timer); onStart(); } }, 'Show me now');
-  return h(
-    'section', { class: 'start', 'data-screen': 'start' },
-    h('h1', {}, 'Give me a moment. I’m reading your year.'),
-    h('p', { class: 'lead' }, ctx.stats.coverage.framing),
-    h('p', { class: 'note' }, ctx.stats.coverage.overall ? `Your Wrapped covers ${ctx.stats.coverage.overall.label}.` : 'I did not find any dates.'),
-    teaser,
-    button,
-  );
 }
 
 function applyMode(mode) {
@@ -150,8 +132,7 @@ async function main() {
     });
     return;
   }
-  const start = startScreen(ctx, () => root.replaceChildren(deck(ctx, ids)));
-  root.replaceChildren(start);
+  root.replaceChildren(fileScreen(ctx, { ids, reducedMotion, onOpen: () => root.replaceChildren(deck(ctx, ids)) }));
   watchNarration(ctx);
 }
 

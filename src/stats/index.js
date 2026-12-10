@@ -3,7 +3,7 @@ import { pickArchetype, ROOKIE } from './archetypes.js';
 import { buildBill } from './bill.js';
 import { chooseBasis, frame, quietMonths, range } from './coverage.js';
 import { nameKey } from '../../web/safety.js';
-import { hourLabel } from './dates.js';
+import { clockTime, dayKey, hourLabel, shortDate } from './dates.js';
 import { buildMetrics, languageTotals } from './metrics.js';
 import { biggestDay, folderName, nextYear, saga } from './moments.js';
 
@@ -27,6 +27,27 @@ function buildClock(events) {
   const peakHour = hours.indexOf(Math.max(...hours));
   const late = hours.slice(0, 5).reduce((a, b) => a + b, 0);
   return { grid, peakHour, label: `You're ${[8, 11].includes(peakHour % 12) ? 'an' : 'a'} ${hourLabel(peakHour)} person.`, afterMidnightShare: late / events.length };
+}
+
+/**
+ * What the opening file shows: how busy each day was (counted the same way as active days)
+ * and the first prompt of the year. The prompt stays on this machine, like the saga's.
+ */
+function buildFile(year, { prompts, sessions, basis }, sessionCount) {
+  const counts = {};
+  for (const time of [...basis.map((c) => c.time), ...prompts.map((p) => p.time), ...sessions.map((s) => s.start)]) {
+    const key = dayKey(time);
+    if (key.startsWith(`${year}-`)) counts[key] = (counts[key] ?? 0) + 1;
+  }
+  const first = prompts.reduce((best, p) => (!best || p.time < best.time ? p : best), null);
+  const text = first ? first.text.replace(/\s+/g, ' ').trim() : '';
+  return {
+    days: Object.fromEntries(Object.entries(counts).sort(([a], [b]) => (a < b ? -1 : 1))),
+    ...(sessionCount === undefined ? {} : { sessions: sessionCount }),
+    firstPrompt: first
+      ? { label: shortDate(first.time), time: clockTime(first.time), text: text.length > 160 ? `${text.slice(0, 160)}…` : text }
+      : null,
+  };
 }
 
 /** Repositories are ranked by the commits the git slides use. */
@@ -102,6 +123,7 @@ export function buildStats(claude, git, { year }) {
     achievements: buildAchievements(metrics),
     moments: { day: biggestDay(basis), saga: saga(prompts, sessions, basis) },
     nextYear: nextYear(prompts, metrics),
+    file: buildFile(year, { prompts, sessions, basis }, metrics.sessions),
   };
 
   if (commits.length) {

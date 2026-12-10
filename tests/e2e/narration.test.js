@@ -41,7 +41,7 @@ const goTo = async (page, id) => {
 
 test('slides fill in by themselves while the person is tapping, without a reload', async (t) => {
   const { page, write, problems } = await open(t);
-  await page.getByRole('button', { name: 'Show me now' }).click();
+  await page.getByRole('button', { name: 'Read the full review' }).click();
   await page.evaluate(() => { window.__marker = 'same page'; });
 
   // Before anything is written: placeholders, and the deck still works.
@@ -69,7 +69,7 @@ test('every narrated slide shows its text once written, in the chosen voice', as
     'roast.review': { rating: 'Needs improvement', strengths: ['First strength, written for roast.', 'Second strength, written for roast.', 'Third strength, written for roast.'], growth: 'Growth: written for roast too.' },
     'celebrate.day': 'The celebrate voice must never appear in the roast deck at all.',
   });
-  await page.getByRole('button', { name: 'Show me now' }).click();
+  await page.getByRole('button', { name: 'Read the full review' }).click();
   await goTo(page, 'review');
   await page.locator('[data-for=review][data-narration=ready]').waitFor({ state: 'attached', timeout: 8000 });
   assert.equal(await page.locator('[data-for=review] .rating').textContent(), 'Needs improvement');
@@ -86,7 +86,7 @@ test('the note is the same in every mode, and only the spicy one has the postscr
   for (const [mode, expectsPostscript] of [['celebrate', false], ['spicy', true]]) {
     const { page, write } = await open(t, { mode });
     write({ 'spicy.postscript': 'P.S. I would still pair with you, quietly, and never tell anyone.' });
-    await page.getByRole('button', { name: 'Show me now' }).click();
+    await page.getByRole('button', { name: 'Read the full review' }).click();
     await goTo(page, 'note');
     await page.locator('[data-for=note][data-narration=ready]').waitFor({ state: 'attached', timeout: 8000 });
     const text = await page.locator('[data-for=note]').textContent();
@@ -98,7 +98,7 @@ test('the note is the same in every mode, and only the spicy one has the postscr
 test('whatever Claude writes is shown as text and never run', async (t) => {
   const { page, write, problems } = await open(t);
   write({ 'celebrate.day': MALICIOUS, 'celebrate.saga': MALICIOUS, 'celebrate.review': { rating: MALICIOUS, strengths: [MALICIOUS, MALICIOUS, MALICIOUS], growth: MALICIOUS } });
-  await page.getByRole('button', { name: 'Show me now' }).click();
+  await page.getByRole('button', { name: 'Read the full review' }).click();
   await goTo(page, 'day');
   await page.locator('[data-for=day][data-narration=ready]').waitFor({ state: 'attached', timeout: 8000 });
   await goTo(page, 'review');
@@ -112,7 +112,7 @@ test('whatever Claude writes is shown as text and never run', async (t) => {
 test('the story card uses Claude’s own hero line once it exists', async (t) => {
   const { page, write } = await open(t);
   write({ 'celebrate.hero': 'Claude says: you were right about everything.' });
-  await page.getByRole('button', { name: 'Show me now' }).click();
+  await page.getByRole('button', { name: 'Read the full review' }).click();
   await goTo(page, 'share');
   await page.waitForFunction(() => JSON.parse(document.querySelector('[data-preview]')?.dataset.report ?? '{"texts":[]}').texts.join(' ').includes('you were right about everything'), null, { timeout: 8000 });
   assert.ok(!(await page.locator('main').evaluate((el) => el.textContent)).includes('strict'));
@@ -122,7 +122,7 @@ test('the page stops asking once everything has arrived', async (t) => {
   const { page, write } = await open(t);
   const asked = [];
   page.on('request', (request) => request.url().endsWith('/api/narration') && asked.push(Date.now()));
-  await page.getByRole('button', { name: 'Show me now' }).click();
+  await page.getByRole('button', { name: 'Read the full review' }).click();
   write({});
   await page.waitForResponse((r) => r.url().endsWith('/api/narration') && r.status() === 200, { timeout: 8000 });
   await page.locator('[data-for=day][data-narration=ready]').waitFor({ state: 'attached', timeout: 8000 });
@@ -133,7 +133,7 @@ test('the page stops asking once everything has arrived', async (t) => {
 
 test('the deck is complete before any narration: every slide can be reached', async (t) => {
   const { page, problems } = await open(t);
-  await page.getByRole('button', { name: 'Show me now' }).click();
+  await page.getByRole('button', { name: 'Read the full review' }).click();
   for (const id of deckFor(stats)) {
     assert.equal(await page.locator('section[data-slide]:not([hidden])').getAttribute('data-slide'), id);
     if (id !== 'share') await page.getByRole('button', { name: 'Next slide' }).click();

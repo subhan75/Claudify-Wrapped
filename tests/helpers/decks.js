@@ -76,5 +76,6 @@ export function withHostileText(source) {
   copy.stack.topRepos[0].name = MALICIOUS;
   copy.toolbox.topSkills = [{ name: MALICIOUS, count: 3 }];
   copy.nextYear.unusedFeatures = [MALICIOUS];
+  copy.file.firstPrompt = { ...copy.file.firstPrompt, text: MALICIOUS };
   return copy;
 }

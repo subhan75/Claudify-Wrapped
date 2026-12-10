@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import {
-  cardModel, contrast, deckFor, heroLine, MODES, PALETTES, VOICE_MODES, planMultiple, sourceBadge, teasers, timelineBar,
+  cardModel, contrast, deckFor, fileModel, heroLine, MODES, PALETTES, VOICE_MODES, planMultiple, sourceBadge, timelineBar, yearGrid,
 } from '../../web/lib.js';
 import { at } from '../helpers/data.js';
 import { fullStats, MALICIOUS, rookieStats, sessionsOnlyStats, withHostileText } from '../helpers/decks.js';
@@ -91,14 +91,52 @@ test('timeline bars sit inside the year', () => {
   assert.ok(half.width >= 1 && half.left > 49 && half.left < 51);
 });
 
-test('teasers come from real data and never reveal a result', () => {
+test('the opening file uses real numbers, points to the slides, and never reveals a result', () => {
   const stats = fullStats();
-  const lines = teasers(stats, 'roast');
-  assert.ok(lines.some((line) => line.includes(stats.moments.day.label)));
-  assert.equal(lines.at(-1), 'Drafting your improvement plan…');
-  const all = JSON.stringify(lines);
-  assert.ok(!all.includes(stats.archetype.name));
-  assert.deepEqual(teasers(rookieStats(), 'celebrate').slice(-1), ['Deciding whether you exceeded expectations…']);
+  const ids = deckFor(stats);
+  for (const mode of VOICE_MODES) {
+    const model = fileModel(stats, mode, ids);
+    const field = (label) => model.fields.find((f) => f.label === label);
+    assert.equal(field('Days active').number, stats.totals.activeDays);
+    assert.equal(field('Sessions').number, stats.file.sessions);
+    assert.equal(field('Codename').redacted, ids.indexOf('archetype') + 1);
+    assert.equal(field('Assessment').redacted, ids.indexOf('review') + 1);
+    assert.equal(model.corrections, ids.indexOf('relationship') + 1);
+    assert.equal(model.document, MODES[mode].document);
+    assert.equal(model.slides, ids.length);
+    const all = JSON.stringify(model);
+    assert.ok(!all.includes(stats.archetype.name), `${mode} gives away the archetype`);
+    assert.ok(!all.includes(MODES[mode].stamp), `${mode} gives away the verdict stamp`);
+  }
+  // The Rookie deck has no review slide, so there is no Assessment line to point at.
+  const rookie = rookieStats();
+  assert.equal(fileModel(rookie, 'celebrate', deckFor(rookie)).fields.some((f) => f.label === 'Assessment'), false);
+});
+
+test('the first prompt is withheld from the file when the share scrub would touch it', () => {
+  const stats = fullStats();
+  const ids = deckFor(stats);
+  assert.equal(fileModel(stats, 'roast', ids).firstContact.text, stats.file.firstPrompt.text);
+  for (const text of ['fix C:\\Users\\me\\app\\index.js', 'my key is sk-ant-api03-AbCdEfGhIjKlMnOpQrStUv', 'email me@example.com', 'the alpha-app login']) {
+    const copy = structuredClone(stats);
+    copy.file.firstPrompt.text = text;
+    copy.privateNames = ['alpha-app'];
+    const { firstContact } = fileModel(copy, 'roast', ids);
+    assert.equal(firstContact.text, null, text);
+    assert.match(firstContact.when, /^[A-Z][a-z]{2} \d+, 2026 · \d+:\d\d[ap]m$/);
+  }
+  const none = structuredClone(stats);
+  none.file.firstPrompt = null;
+  assert.equal(fileModel(none, 'roast', ids).firstContact, null);
+});
+
+test('the surveillance log has one square per day, Monday first, shaded by activity', () => {
+  const cells = yearGrid(2026, { '2026-01-01': 1, '2026-03-04': 4 });
+  assert.equal(cells.filter((v) => v === null).length, 3, '1 January 2026 is a Thursday');
+  assert.equal(cells.length - 3, 365);
+  assert.equal(cells[3 + 62], 1, 'the busiest day is full strength');
+  assert.ok(cells[3] > 0.2 && cells[3] < 1);
+  assert.equal(cells.filter((v) => v > 0).length, 2);
 });
 
 test('the story card holds numbers and names of badges, nothing of the user’s own', () => {
@@ -136,8 +174,9 @@ test('the deck never puts data into the page as markup', () => {
 });
 
 test('nothing is loaded from the internet', () => {
-  for (const name of ['index.html', 'styles.css', 'app.js', 'slides.js', 'dom.js', 'lib.js']) {
-    assert.doesNotMatch(webFile(name), /https?:\/\/(?!127\.0\.0\.1|placeholder)/, name);
+  // The SVG namespace is a name, not an address: nothing is fetched from it.
+  for (const name of ['index.html', 'styles.css', 'app.js', 'slides.js', 'dom.js', 'lib.js', 'file.js']) {
+    assert.doesNotMatch(webFile(name), /https?:\/\/(?!127\.0\.0\.1|placeholder|www\.w3\.org\/2000\/svg)/, name);
     assert.doesNotMatch(webFile(name), /@import|url\(\s*['"]?https?:/i, name);
   }
 });

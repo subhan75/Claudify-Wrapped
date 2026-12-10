@@ -242,7 +242,7 @@ test('allowing a project name on the share screen does not weaken a dare', async
   fs.writeFileSync(path.join(opened.outDir, 'guard.json'), JSON.stringify(guard));
   fs.writeFileSync(path.join(opened.outDir, 'narration.json'), JSON.stringify({ version: 1, ...narration }));
   const { page } = opened;
-  await page.getByRole('button', { name: 'Show me now' }).click();
+  await page.getByRole('button', { name: 'Read the full review' }).click();
   while ((await page.locator('section[data-slide]:not([hidden])').getAttribute('data-slide')) !== 'share') await page.getByRole('button', { name: 'Next slide' }).click();
   await page.locator('details.unhide summary').click();
   await page.getByLabel('Allow “alpha-app” in my card and post').check();

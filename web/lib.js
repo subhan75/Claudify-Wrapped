@@ -1,5 +1,7 @@
 // Pure logic for the deck and the story card. No DOM here, so tests can run it directly.
 
+import { scrubShare } from './safety.js';
+
 export const MODES = {
   celebrate: { label: 'Celebrate', stamp: 'EXCEEDS EXPECTATIONS', document: 'Annual review' },
   roast: { label: 'Roast', stamp: 'PIP: 30 DAYS TO IMPROVE', document: 'Performance improvement plan' },
@@ -156,27 +158,75 @@ export function planMultiple(bill, monthlyPrice) {
   return { multiple: Math.round((bill.usd / (monthlyPrice * months)) * 10) / 10, months };
 }
 
-// ---- Loading screen ---------------------------------------------------------
+// ---- The opening file -------------------------------------------------------
 
-const LAST_TEASER = {
-  dare: 'Sealing the envelope. You will not get to peek.',
-  celebrate: 'Deciding whether you exceeded expectations…',
-  roast: 'Drafting your improvement plan…',
-  spicy: 'Letting Claude say what it really thinks…',
+// Fixed lines, not Claude's: the narration is rarely ready when the page opens.
+// None of them gives away a result.
+const FILE_VOICE = {
+  celebrate: { title: ['Your file is ', 'ready', '.'], stamp: 'HIGH POTENTIAL?', note: 'Be kind to them. They shipped a lot this year.' },
+  roast: { title: ['HR would like ', 'a word', '.'], stamp: 'SEE ME', note: 'Bring tissues. The review is brutal.' },
+  spicy: { title: ['Claude kept ', 'a file', ' on you.'], stamp: 'NO TAKE-BACKS', note: 'I remember every “just one more fix.”' },
 };
 
-/** Real teasers from the user's own data. None gives away a result. */
-export function teasers(stats, mode) {
-  const list = [];
-  if (stats.relationship?.corrections !== undefined) list.push('Counting how many times you pushed back on Claude…');
-  if (stats.moments?.day) {
-    const { label } = stats.moments.day;
-    list.push(`Looking at ${label}. What happened on ${label}?`);
+/**
+ * Everything the opening file shows. Numbers come from stats; results stay blacked out
+ * with the page of the deck that reveals them. The first prompt is left out when the
+ * share scrub would remove anything from it (a key, a path, a project name…).
+ */
+export function fileModel(stats, mode, ids) {
+  const voice = FILE_VOICE[mode] ?? FILE_VOICE.celebrate;
+  const pageOf = (id) => (ids.includes(id) ? ids.indexOf(id) + 1 : null);
+  const file = stats.file ?? {};
+
+  const fields = [
+    { label: 'Subject', text: 'You' },
+    { label: 'Handler', text: 'Claude' },
+    { label: 'Observed', text: stats.coverage?.overall ? `${stats.coverage.overall.label}, ${stats.year}` : 'Not on record' },
+  ];
+  if (stats.totals?.activeDays !== undefined) fields.push({ label: 'Days active', number: stats.totals.activeDays });
+  if (file.sessions !== undefined) fields.push({ label: 'Sessions', number: file.sessions });
+  for (const [label, id] of [['Codename', 'archetype'], ['Assessment', 'review']]) {
+    if (pageOf(id)) fields.push({ label, redacted: pageOf(id) });
   }
-  if (stats.clock?.afterMidnightShare > 0) list.push('Some of this happened after midnight. We need to talk.');
-  if (stats.archetype) list.push('Working out what kind of builder you are…');
-  list.push(LAST_TEASER[mode]);
-  return list;
+
+  let firstContact = null;
+  if (file.firstPrompt) {
+    const { removed } = scrubShare(file.firstPrompt.text, stats.privateNames ?? []);
+    firstContact = {
+      when: `${file.firstPrompt.label}, ${stats.year} · ${file.firstPrompt.time}`,
+      text: removed.length ? null : file.firstPrompt.text,
+    };
+  }
+
+  const hours = stats.clock ? stats.clock.grid.reduce((sum, row) => sum.map((n, h) => n + row[h]), Array(24).fill(0)) : null;
+  return {
+    title: voice.title,
+    document: MODES[mode]?.document ?? MODES.celebrate.document,
+    stamp: voice.stamp,
+    note: voice.note,
+    sessions: file.sessions,
+    fields,
+    year: stats.year,
+    days: file.days ?? {},
+    firstContact,
+    hours: hours && hours.some(Boolean) ? hours : null,
+    corrections: stats.relationship?.corrections !== undefined ? pageOf('relationship') : null,
+    slides: ids.length,
+  };
+}
+
+/** The year as a Monday-first grid of weeks: null before 1 January, then each day's 0–1 intensity. */
+export function yearGrid(year, days) {
+  const first = new Date(year, 0, 1);
+  const lead = (first.getDay() + 6) % 7;
+  const max = Math.max(1, ...Object.values(days));
+  const cells = Array(lead).fill(null);
+  const pad = (n) => String(n).padStart(2, '0');
+  for (let date = new Date(first); date.getFullYear() === year; date.setDate(date.getDate() + 1)) {
+    const count = days[`${year}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`] ?? 0;
+    cells.push(count ? 0.2 + 0.8 * Math.sqrt(count / max) : 0);
+  }
+  return cells;
 }
 
 // ---- The story card ---------------------------------------------------------
