@@ -15,3 +15,6 @@ out/
 coverage/
 wrapped/
 *.log
+Fin
+# Local music experiments for the launch video
+music-options/
