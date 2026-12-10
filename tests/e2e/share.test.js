@@ -230,6 +230,24 @@ test('switching voice changes the card, the colours and the post, and keeps each
   assert.equal(await page.getByLabel('Hero line on the card').inputValue(), 'Celebrate edit that must survive.');
 });
 
+test('every field stays readable in every voice', async (t) => {
+  const { page } = await open(t);
+  for (const mode of VOICE_MODES) {
+    await page.getByRole('button', { name: MODES[mode].label, exact: true }).click();
+    const fields = await page.locator('.share input[type=text], .share textarea').evaluateAll((els) => els.map((el) => {
+      const style = getComputedStyle(el);
+      return { id: el.id, color: style.color, background: style.backgroundColor, value: el.value };
+    }));
+    assert.ok(fields.length >= 3);
+    for (const field of fields) {
+      assert.notEqual(field.color, field.background, `${mode}: ${field.id} text is the colour of its background`);
+      const [r, g, b] = PALETTES[mode].ink.slice(1).match(/../g).map((x) => parseInt(x, 16));
+      assert.equal(field.color, `rgb(${r}, ${g}, ${b})`, `${mode}: ${field.id} text should use the voice's ink`);
+    }
+    assert.equal(fields.find((f) => f.id === 'field-hero').value, fullDraft(facts)[mode].hero);
+  }
+});
+
 test('"Post to LinkedIn" saves the card, copies the post, shows the folder and opens the composer', async (t) => {
   const { page, outDir, revealed, context } = await open(t);
   await confirm(page);
