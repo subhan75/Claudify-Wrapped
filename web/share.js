@@ -37,10 +37,13 @@ export function buildShare(ctx) {
   const wordNote = h('p', { class: 'note' });
 
   // ---- fields ----
-  const input = (id, label, limit, onChange, tag = 'input') => {
+  // Each card field says where its words sit on the card; `zone` names the part of the
+  // preview that lights up while the person is editing it.
+  const input = (id, label, limit, onChange, { tag = 'input', hint, zone } = {}) => {
     const field = h(tag, { id, maxlength: limit, ...(tag === 'input' ? { type: 'text' } : { rows: '9' }) });
     field.addEventListener('input', () => onChange(field.value));
-    return { field, row: h('div', { class: 'field' }, h('label', { for: id }, label), field) };
+    const text = hint ? [label, h('small', {}, ` · ${hint}`)] : label;
+    return { field, row: h('div', { class: 'field', ...(zone ? { 'data-zone': zone } : {}) }, h('label', { for: id }, text), field) };
   };
   const touch = (change) => {
     change();
@@ -48,14 +51,23 @@ export function buildShare(ctx) {
     confirm.checked = false;
     redraw();
   };
-  const hero = input('field-hero', 'Hero line on the card', FIELD_LIMITS.hero, (value) => touch(() => { edits().hero = value; }), 'textarea');
+  const hero = input('field-hero', 'Main line on the card', FIELD_LIMITS.hero, (value) => touch(() => { edits().hero = value; }),
+    { tag: 'textarea', hint: 'the big sentence in the middle', zone: 'hero' });
   hero.field.setAttribute('rows', '3');
-  const subtitle = input('field-subtitle', 'Hint line under the archetype', FIELD_LIMITS.subtitle, (value) => touch(() => { edits().subtitle = value; }));
+  const subtitle = input('field-subtitle', 'Line under your archetype', FIELD_LIMITS.subtitle, (value) => touch(() => { edits().subtitle = value; }),
+    { hint: 'small text near the top', zone: 'subtitle' });
   const badgeCount = Math.min(3, ctx.stats.achievements.unlocked.length);
-  const badges = Array.from({ length: badgeCount }, (_, index) =>
-    input(`field-badge-${index}`, `Badge ${index + 1}`, FIELD_LIMITS.badge, (value) => touch(() => { (edits().badges ??= [])[index] = value; })),
-  );
-  const post = input('field-post', 'Your post', FIELD_LIMITS.post, (value) => touch(() => { edits().post = value; }), 'textarea');
+  const badges = Array.from({ length: badgeCount }, (_, index) => {
+    const field = h('input', { type: 'text', id: `field-badge-${index}`, maxlength: FIELD_LIMITS.badge, 'aria-label': `Badge ${index + 1}` });
+    field.addEventListener('input', () => touch(() => { (edits().badges ??= [])[index] = field.value; }));
+    return { field };
+  });
+  const badgeRow = badgeCount
+    ? h('div', { class: 'field', 'data-zone': 'badges', role: 'group', 'aria-labelledby': 'badges-label' },
+      h('span', { class: 'label', id: 'badges-label' }, 'Badges', h('small', {}, ' · the tags under the main line')),
+      h('div', { class: 'badge-row' }, badges.map((b) => b.field)))
+    : null;
+  const post = input('field-post', 'Your post', FIELD_LIMITS.post, (value) => touch(() => { edits().post = value; }), { tag: 'textarea' });
 
   // ---- safety ----
   const confirm = h('input', { type: 'checkbox', id: 'confirm-checked' });
@@ -189,6 +201,7 @@ export function buildShare(ctx) {
     const { card, post: finished } = current();
     const report = renderCard(preview, card.model, PALETTES[ctx.mode]);
     preview.dataset.report = JSON.stringify(report);
+    placeHighlight();
     const removed = [...card.removed, ...finished.removed];
     removedNote.textContent = removed.length ? `Taken out before sharing: ${describeRemoved(removed).join(', ')}.` : '';
     wordNote.textContent = `${wordCount(finished.text)} words. A post around 120 to 180 words works well.`;
@@ -209,18 +222,71 @@ export function buildShare(ctx) {
 
   const reset = h('button', { type: 'button', onclick: () => touch(() => { state.edits[ctx.mode] = {}; }) }, 'Reset to Claude’s version');
 
+  // ---- which part of the card a field edits ----
+  // Hovering or focusing a field outlines its words on the preview, using the zones the
+  // card drawing reports (in card pixels, scaled to the preview's size on screen).
+  const highlight = h('div', { class: 'zone-highlight', 'aria-hidden': 'true', hidden: '' }, h('span', {}, 'Editing this'));
+  let activeZone = null;
+  function placeHighlight() {
+    const zone = activeZone && JSON.parse(preview.dataset.report || '{}').zones?.[activeZone];
+    if (!zone) { highlight.hidden = true; return; }
+    const scale = preview.clientWidth / preview.width;
+    const pad = 10;
+    Object.assign(highlight.style, {
+      left: `${preview.offsetLeft + (zone.left - pad) * scale}px`,
+      top: `${preview.offsetTop + (zone.top - pad) * scale}px`,
+      width: `${(zone.right - zone.left + pad * 2) * scale}px`,
+      height: `${(zone.bottom - zone.top + pad * 2) * scale}px`,
+    });
+    highlight.hidden = false;
+  }
+  const editorFields = [subtitle.row, hero.row, badgeRow].filter(Boolean);
+  for (const row of editorFields) {
+    const on = () => { activeZone = row.dataset.zone; placeHighlight(); };
+    const off = () => {
+      if (row.contains(document.activeElement)) return;
+      const focused = editorFields.find((other) => other.contains(document.activeElement));
+      activeZone = focused?.dataset.zone ?? null;
+      placeHighlight();
+    };
+    row.addEventListener('mouseenter', on);
+    row.addEventListener('focusin', on);
+    row.addEventListener('mouseleave', off);
+    row.addEventListener('focusout', () => setTimeout(off));
+  }
+
+  // The post is not on the card: it gets its own section under it, labelled as the words
+  // to paste alongside the card.
+  const postSection = h('section', { class: 'post-section' },
+    h('h2', { id: 'post-heading' },
+      h('span', { class: 'step' }, 'Goes with your card'), ' ',
+      h('label', { for: 'field-post' }, 'The post to share with your card')),
+    h('p', { class: 'note' }, 'Not sure what to write? Use this. Copy it and paste it with the card when you post. Edit it as much as you like.'),
+    post.field,
+    h('div', { class: 'post-notes' }, wordNote, tag));
+
   const element = h(
     'div', { class: 'share' },
-    h('div', { class: 'mode-switch', role: 'group', 'aria-label': 'Voice' }, modes.map((mode) =>
-      h('button', {
-        type: 'button', 'data-mode-button': mode, 'aria-pressed': String(mode === ctx.mode),
-        onclick: () => { state.confirmed = false; ctx.setMode(mode); },
-      }, MODES[mode].label))),
+    h('div', { class: 'mode-row' },
+      h('div', { class: 'mode-switch', role: 'group', 'aria-label': 'Voice' }, modes.map((mode) =>
+        h('button', {
+          type: 'button', 'data-mode-button': mode, 'aria-pressed': String(mode === ctx.mode),
+          onclick: () => { state.confirmed = false; ctx.setMode(mode); },
+        }, MODES[mode].label))),
+      h('p', { class: 'mode-hint', 'data-mode-hint': '' },
+        h('span', { class: 'arrow', 'aria-hidden': 'true' }, '←'),
+        h('span', {}, h('b', {}, 'Same numbers, three verdicts.'), ' Try each voice.'))),
     h('div', { class: 'thumbs' }, modes.map((mode) => h('figure', {}, thumbs[mode], h('figcaption', {}, MODES[mode].label)))),
     h('div', { class: 'share-grid' },
-      h('div', { class: 'share-previews' }, preview),
+      h('div', { class: 'share-previews' }, preview, highlight),
       h('div', { class: 'share-editor' },
-        hero.row, subtitle.row, badges.map((b) => b.row), post.row, wordNote, tag, reset, removedNote)),
+        h('div', { class: 'editor-head' },
+          h('h2', {}, 'Edit your card'),
+          h('p', { class: 'note' }, 'Every box below is a line on the card. Type and the card updates as you go. ', h('span', { class: 'live' }, 'Live preview'))),
+        editorFields, reset,
+        h('p', { class: 'note' }, 'The archetype, numbers and stamp come from your data, so they can’t be edited.'),
+        removedNote)),
+    postSection,
     warning,
     unhide,
     h('div', { class: 'actions' }, saveButton, copyButton, linkedinButton),

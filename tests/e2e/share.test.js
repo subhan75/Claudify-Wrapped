@@ -90,7 +90,7 @@ test('nothing can be saved, copied or posted until the person has checked it', a
   for (const name of buttons) assert.equal(await page.getByRole('button', { name }).isEnabled(), true, `${name} after checking`);
 
   // Any edit asks for a new check.
-  await page.getByLabel('Hero line on the card').fill('A new line, edited just now.');
+  await page.getByLabel('Main line on the card').fill('A new line, edited just now.');
   for (const name of buttons) assert.equal(await page.getByRole('button', { name }).isDisabled(), true, `${name} after an edit`);
   assert.equal(await page.getByLabel('I checked the card and the post.').isChecked(), false);
 
@@ -122,8 +122,8 @@ test('edited text appears in the saved card and in the copied post', async (t) =
   const { page, outDir } = await open(t);
   const hero = 'Edited hero line for the card, by hand.';
   const post = 'My own post, edited by hand.\n\nSecond paragraph stays.';
-  await page.getByLabel('Hero line on the card').fill(hero);
-  await page.getByLabel('Your post').fill(post);
+  await page.getByLabel('Main line on the card').fill(hero);
+  await page.getByLabel('The post to share with your card').fill(post);
   await confirm(page);
 
   await page.getByRole('button', { name: 'Save card' }).click();
@@ -148,7 +148,7 @@ test('keys, emails, links, paths and repository names never reach the card, the 
       'celebrate.post': `A post with ${planted}, then more normal words after it.`,
     },
   });
-  await page.getByLabel('Hint line under the archetype').fill(`hint ${PLANTED[1]}`);
+  await page.getByLabel('Line under your archetype').fill(`hint ${PLANTED[1]}`);
   await page.getByLabel('Badge 1').fill(`${PLANTED[3]} badge`);
   await page.getByLabel('Badge 2').fill(`badge in ${PLANTED[5]}`);
   await confirm(page);
@@ -212,22 +212,22 @@ test('a repository name can be allowed back in, one at a time', async (t) => {
 
 test('switching voice changes the card, the colours and the post, and keeps each voice’s edits', async (t) => {
   const { page } = await open(t);
-  await page.getByLabel('Hero line on the card').fill('Celebrate edit that must survive.');
+  await page.getByLabel('Main line on the card').fill('Celebrate edit that must survive.');
   await confirm(page);
 
   await page.getByRole('button', { name: 'Roast', exact: true }).click();
   assert.equal(await page.locator('body').getAttribute('data-mode'), 'roast');
   assert.equal(await page.locator('[data-preview]').getAttribute('aria-label'), 'Roast story card preview');
   assert.equal(await page.getByLabel('I checked the card and the post.').isChecked(), false, 'a different card needs a new check');
-  assert.equal(await page.getByLabel('Hero line on the card').inputValue(), fullDraft(facts).roast.hero);
-  assert.match(await page.getByLabel('Your post').inputValue(), /performance improvement plan/);
+  assert.equal(await page.getByLabel('Main line on the card').inputValue(), fullDraft(facts).roast.hero);
+  assert.match(await page.getByLabel('The post to share with your card').inputValue(), /performance improvement plan/);
   assert.ok((await report(page)).texts.join(' ').includes(MODES.roast.stamp.split(' ')[0]));
   const colour = await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor);
   const [r, g, b] = PALETTES.roast.bg.slice(1).match(/../g).map((x) => parseInt(x, 16));
   assert.equal(colour, `rgb(${r}, ${g}, ${b})`);
 
   await page.getByRole('button', { name: 'Celebrate', exact: true }).click();
-  assert.equal(await page.getByLabel('Hero line on the card').inputValue(), 'Celebrate edit that must survive.');
+  assert.equal(await page.getByLabel('Main line on the card').inputValue(), 'Celebrate edit that must survive.');
 });
 
 test('every field stays readable in every voice', async (t) => {
@@ -248,6 +248,55 @@ test('every field stays readable in every voice', async (t) => {
   }
 });
 
+test('the screen invites trying each voice and says the boxes edit the card', async (t) => {
+  const { page } = await open(t);
+  assert.match(await page.locator('[data-mode-hint] > span:not(.arrow)').innerText(), /^Same numbers, three verdicts\. Try each voice\.$/);
+  assert.ok(await page.getByRole('heading', { name: 'Edit your card' }).isVisible());
+  assert.match(await page.locator('.editor-head').innerText(), /Every box below is a line on the card/);
+});
+
+test('editing a field outlines its part of the card preview', async (t) => {
+  const { page } = await open(t);
+  const highlight = page.locator('.zone-highlight');
+  await page.mouse.move(0, 0);
+  await page.locator('body').evaluate(() => document.activeElement?.blur());
+  assert.equal(await highlight.isVisible(), false);
+  const box = async () => highlight.boundingBox();
+  const zoneOnScreen = async (name) => page.locator('[data-preview]').evaluate((canvas, name) => {
+    const zone = JSON.parse(canvas.dataset.report).zones[name];
+    const rect = canvas.getBoundingClientRect();
+    const scale = rect.width / canvas.width;
+    return { x: rect.left + ((zone.left + zone.right) / 2) * scale, y: rect.top + ((zone.top + zone.bottom) / 2) * scale };
+  }, name);
+  const inside = (b, p) => p.x > b.x && p.x < b.x + b.width && p.y > b.y && p.y < b.y + b.height;
+
+  for (const [label, zone] of [['Main line on the card', 'hero'], ['Line under your archetype', 'subtitle'], ['Badge 1', 'badges']]) {
+    await page.getByLabel(label).focus();
+    await highlight.waitFor({ state: 'visible' });
+    assert.ok(inside(await box(), await zoneOnScreen(zone)), `${label} should outline the ${zone}`);
+  }
+  await page.getByLabel('The post to share with your card').focus();
+  await highlight.waitFor({ state: 'hidden' });
+});
+
+test('the post sits in its own section under the card and stays readable in every voice', async (t) => {
+  const { page } = await open(t);
+  const card = await page.locator('[data-preview]').boundingBox();
+  const post = await page.getByLabel('The post to share with your card').boundingBox();
+  assert.ok(post.y > card.y + card.height, 'the post should be below the card');
+  assert.equal(await page.locator('.share-editor #field-post').count(), 0, 'the post is not one of the card fields');
+  assert.match(await page.locator('.post-section').innerText(), /Not sure what to write\? Use this\./);
+  for (const mode of VOICE_MODES) {
+    await page.getByRole('button', { name: MODES[mode].label, exact: true }).click();
+    const field = page.getByLabel('The post to share with your card');
+    const { color, background } = await field.evaluate((el) => ({ color: getComputedStyle(el).color, background: getComputedStyle(el).backgroundColor }));
+    const [r, g, b] = PALETTES[mode].panel.slice(1).match(/../g).map((x) => parseInt(x, 16));
+    assert.equal(background, `rgb(${r}, ${g}, ${b})`, `${mode}: the post box uses the voice's panel`);
+    assert.notEqual(color, background);
+    assert.equal(await field.inputValue(), fullDraft(facts)[mode].post);
+  }
+});
+
 test('"Post to LinkedIn" saves the card, copies the post, shows the folder and opens the composer', async (t) => {
   const { page, outDir, revealed, context } = await open(t);
   await confirm(page);
@@ -265,29 +314,29 @@ test('"Post to LinkedIn" saves the card, copies the post, shows the folder and o
 
 test('the post fills in when Claude finishes, but never over something the person typed', async (t) => {
   const { page, write } = await open(t, { narration: false });
-  assert.equal(await page.getByLabel('Your post').inputValue(), '');
-  assert.match((await page.getByLabel('Your post').getAttribute('placeholder')) ?? '', /still writing your post/);
+  assert.equal(await page.getByLabel('The post to share with your card').inputValue(), '');
+  assert.match((await page.getByLabel('The post to share with your card').getAttribute('placeholder')) ?? '', /still writing your post/);
   await confirm(page);
   assert.equal(await page.getByRole('button', { name: 'Copy post' }).isDisabled(), true, 'nothing to copy yet');
   assert.equal(await page.getByRole('button', { name: 'Save card' }).isEnabled(), true, 'the card can still be saved');
 
-  await page.getByLabel('Hint line under the archetype').fill('A hint I typed myself');
+  await page.getByLabel('Line under your archetype').fill('A hint I typed myself');
   write();
   await page.waitForFunction(() => document.querySelector('#field-post').value.length > 50, null, { timeout: 8000 });
-  assert.equal(await page.getByLabel('Your post').inputValue(), fullDraft(facts).celebrate.post);
-  assert.equal(await page.getByLabel('Hint line under the archetype').inputValue(), 'A hint I typed myself');
+  assert.equal(await page.getByLabel('The post to share with your card').inputValue(), fullDraft(facts).celebrate.post);
+  assert.equal(await page.getByLabel('Line under your archetype').inputValue(), 'A hint I typed myself');
 });
 
 test('the hero line has room to be read and edited', async (t) => {
   const { page } = await open(t);
-  const hero = page.getByLabel('Hero line on the card');
+  const hero = page.getByLabel('Main line on the card');
   assert.equal(await hero.evaluate((el) => el.tagName), 'TEXTAREA');
   assert.ok((await hero.boundingBox()).height >= 60);
 });
 
 test('typing arrow keys in a field does not flip the slides', async (t) => {
   const { page } = await open(t);
-  await page.getByLabel('Your post').click();
+  await page.getByLabel('The post to share with your card').click();
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('section[data-slide]:not([hidden])').getAttribute('data-slide'), 'share');
