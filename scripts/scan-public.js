@@ -79,7 +79,8 @@ function checkLine(file, line, words, extraNames, handle) {
   const found = [];
   // The public GitHub handle may appear (it is in the manifests on purpose); everything else may not.
   const lower = handle ? line.toLowerCase().split(handle).join(' ') : line.toLowerCase();
-  if (file !== 'package-lock.json') {
+  // Lock files hold integrity hashes that look like keys but are not.
+  if (!/(^|\/)package-lock\.json$/.test(file ?? '')) {
     for (const pattern of SECRETS.filter((p) => p !== KEY_VALUE || !/\.(m?js|ts)$/.test(file ?? ''))) {
       const match = line.match(pattern);
       if (match && !KNOWN_FAKES.some((fake) => line.includes(fake) || match[0].includes(fake))) found.push(`looks like a key: ${match[0].slice(0, 24)}…`);
