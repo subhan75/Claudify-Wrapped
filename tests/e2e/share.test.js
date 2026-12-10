@@ -6,7 +6,7 @@ import { ARCHETYPES } from '../../src/stats/archetypes.js';
 import { buildFacts } from '../../src/narrate/facts.js';
 import { MODES, PALETTES, VOICE_MODES } from '../../web/lib.js';
 import { launchBrowser, openDeck } from '../helpers/browser.js';
-import { fullStats } from '../helpers/decks.js';
+import { FOURTH_BADGE, fullStats, THREE_BADGES } from '../helpers/decks.js';
 import { fullDraft } from '../helpers/narration.js';
 import { pngSize } from '../helpers/png.js';
 
@@ -15,7 +15,7 @@ before(async () => { browser = await launchBrowser(); });
 after(async () => { await browser?.close(); });
 
 const stats = fullStats();
-stats.achievements.unlocked = ['3am Club', 'Iron Streak', 'Marie Kondo'].map((name, i) => ({ id: String(i), name }));
+stats.achievements.unlocked = [...THREE_BADGES, FOURTH_BADGE];
 const facts = buildFacts(stats);
 
 const PLANTED = ['dev@example.com', 'https://example.com/leak', 'C:\\Users\\dev\\app', 'sk-ant-api03-AbCdEfGhIjKlMnOpQrStUv', 'alpha-app', 'src/secret.js'];
@@ -149,8 +149,6 @@ test('keys, emails, links, paths and repository names never reach the card, the 
     },
   });
   await page.getByLabel('Line under your archetype').fill(`hint ${PLANTED[1]}`);
-  await page.getByLabel('Badge 1').fill(`${PLANTED[3]} badge`);
-  await page.getByLabel('Badge 2').fill(`badge in ${PLANTED[5]}`);
   await confirm(page);
 
   const notice = await page.locator('[data-removed]').textContent();
@@ -270,13 +268,49 @@ test('editing a field outlines its part of the card preview', async (t) => {
   }, name);
   const inside = (b, p) => p.x > b.x && p.x < b.x + b.width && p.y > b.y && p.y < b.y + b.height;
 
-  for (const [label, zone] of [['Main line on the card', 'hero'], ['Line under your archetype', 'subtitle'], ['Badge 1', 'badges']]) {
-    await page.getByLabel(label).focus();
+  for (const [label, zone] of [['Main line on the card', 'hero'], ['Line under your archetype', 'subtitle'], [/^3am Club/, 'badges']]) {
+    await (typeof label === 'string' ? page.getByLabel(label) : page.getByRole('checkbox', { name: label })).focus();
     await highlight.waitFor({ state: 'visible' });
     assert.ok(inside(await box(), await zoneOnScreen(zone)), `${label} should outline the ${zone}`);
   }
   await page.getByLabel('The post to share with your card').focus();
   await highlight.waitFor({ state: 'hidden' });
+});
+
+test('badges are picked and ordered next to the card, at most three, the same in every voice', async (t) => {
+  const { page } = await open(t);
+  const onCard = async () => {
+    const { texts } = await report(page);
+    return [...THREE_BADGES, FOURTH_BADGE].map((b) => b.name).filter((name) => texts.includes(name))
+      .sort((a, b) => texts.indexOf(a) - texts.indexOf(b));
+  };
+  const count = page.locator('[data-badge-count]');
+
+  // The strongest three start on the card, each with its proof line.
+  assert.deepEqual(await onCard(), ['3am Club', 'Streak', 'Big Cleanup']);
+  assert.ok((await report(page)).texts.includes('Coded 21 days in a row'));
+  assert.match(await count.innerText(), /^3 of 3 on the card · untick one to swap$/);
+  assert.equal(await page.getByRole('checkbox', { name: /^Says Please/ }).isDisabled(), true, 'a fourth cannot be ticked');
+
+  // Swap one out, then move the new one to the top.
+  await page.getByRole('checkbox', { name: /^Streak/ }).uncheck();
+  assert.match(await count.innerText(), /^2 of 3 on the card$/);
+  await page.getByRole('checkbox', { name: /^Says Please/ }).check();
+  assert.deepEqual(await onCard(), ['3am Club', 'Big Cleanup', 'Says Please']);
+  await page.getByRole('button', { name: 'Move Says Please up' }).click();
+  await page.getByRole('button', { name: 'Move Says Please up' }).click();
+  assert.deepEqual(await onCard(), ['Says Please', '3am Club', 'Big Cleanup']);
+  assert.equal(await page.getByRole('button', { name: 'Move Says Please up' }).isDisabled(), true);
+
+  // Changing the badges means checking the card again.
+  assert.equal(await page.getByLabel('I checked the card and the post.').isChecked(), false);
+
+  // Badges are facts, so every voice shows the same ones.
+  await page.getByRole('button', { name: 'Spicy', exact: true }).click();
+  assert.deepEqual(await onCard(), ['Says Please', '3am Club', 'Big Cleanup']);
+
+  await page.getByRole('button', { name: 'Reset to the best three' }).click();
+  assert.deepEqual(await onCard(), ['3am Club', 'Streak', 'Big Cleanup']);
 });
 
 test('the post sits in its own section under the card and stays readable in every voice', async (t) => {
@@ -348,9 +382,15 @@ test('every archetype in every voice, with the longest edited text, never overla
   const longest = {
     hero: 'x'.repeat(0) + 'The longest hero line that anyone could type into this box is exactly this long, honestly ok?',
     subtitle: 'with a hint of The Weekend Warrior!!',
-    badges: ['Esc Key Enthusiast Esc Key Es', 'Polite to a Fault Polite to a', 'Context Overflow Context Over'],
+    badgeIds: ['big-cleanup', 'absolutely-right', 'commit-storyteller'],
   };
-  const found = await page.evaluate(async ({ stats, names, longest }) => {
+  // The longest names and proof lines there are, with very large numbers.
+  const longBadges = [
+    { id: 'big-cleanup', name: 'Big Cleanup', proof: 'Deleted 1,234,567 more lines than you added in one commit', value: 1234567, strength: 1 },
+    { id: 'absolutely-right', name: '“You’re Absolutely Right”', proof: 'Claude said it to you 123,456 times', value: 123456, strength: 1 },
+    { id: 'commit-storyteller', name: 'Commit Storyteller', proof: 'Wrote a 123,456-character commit message', value: 123456, strength: 1 },
+  ];
+  const found = await page.evaluate(async ({ stats, names, longest, longBadges }) => {
     const { renderCard } = await import('/card-canvas.js');
     const { finalCard, blockedNames } = await import('/share-model.js');
     const { PALETTES, MODES } = await import('/lib.js');
@@ -358,7 +398,7 @@ test('every archetype in every voice, with the longest edited text, never overla
     const overlap = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
     const variants = [
       { label: 'longest', edits: longest, big: { lines: 12345678, commits: 12345, activeDays: 366 } },
-      { label: 'shortest', edits: { hero: '', subtitle: '', badges: ['', '', ''] }, big: {} },
+      { label: 'shortest', edits: { hero: '', subtitle: '', badgeIds: [] }, big: {} },
     ];
     for (const mode of Object.keys(MODES)) {
       for (const name of names) {
@@ -366,6 +406,7 @@ test('every archetype in every voice, with the longest edited text, never overla
           const copy = structuredClone(stats);
           Object.assign(copy.totals, variant.big);
           copy.archetype = { ...copy.archetype, name, hint: { id: 'x', name: 'The Weekend Warrior' } };
+          if (variant.label === 'longest') copy.achievements.unlocked = longBadges;
           const { model } = finalCard(copy, mode, undefined, variant.edits, blockedNames(copy, new Set()));
           const canvas = document.createElement('canvas');
           const { zones, fonts } = renderCard(canvas, model, PALETTES[mode]);
@@ -384,10 +425,11 @@ test('every archetype in every voice, with the longest edited text, never overla
           if (fonts.archetype < 80) problems.push(`${where}: archetype font ${fonts.archetype}px is too small for a thumbnail`);
           if (fonts.stamp < 48) problems.push(`${where}: stamp font ${fonts.stamp}px is too small`);
           if (variant.label === 'longest' && fonts.hero < 44) problems.push(`${where}: hero font ${fonts.hero}px`);
+          if (variant.label === 'shortest' && !zones.activity) problems.push(`${where}: the activity strip was left out with room to spare`);
         }
       }
     }
     return problems;
-  }, { stats, names, longest });
+  }, { stats, names, longest, longBadges });
   assert.deepEqual(found, []);
 });

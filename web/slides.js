@@ -239,13 +239,18 @@ function archetype(ctx) {
 }
 
 function achievements(ctx) {
-  const { unlocked, locked, total } = ctx.stats.achievements;
+  const { unlocked, locked, total, everyday = [] } = ctx.stats.achievements;
+  // Each earned badge says what was done, with the person's own number.
+  const earned = (badge, kind) => h('li', { class: `badge unlocked ${kind}` }, [h('strong', {}, badge.name), h('span', { class: 'proof' }, badge.proof)]);
+  // A light year is topped up with everyday badges, so there is always something to show.
+  const filler = everyday.slice(0, Math.max(0, 3 - unlocked.length));
   return shell(
     'achievements', ctx,
     title('achievements', `${unlocked.length} of ${total} achievements`),
     h('ul', { class: 'badges' }, [
-      ...unlocked.slice(0, 6).map((badge) => h('li', { class: 'badge unlocked' }, badge.name)),
-      ...locked.slice(0, Math.max(0, 6 - unlocked.length)).map((badge) => h('li', { class: 'badge locked' }, [h('strong', {}, '???'), ` ${badge.hint}`])),
+      ...unlocked.slice(0, 6).map((badge) => earned(badge, 'rare')),
+      ...filler.map((badge) => earned(badge, 'everyday')),
+      ...locked.slice(0, Math.max(0, 6 - unlocked.length - filler.length)).map((badge) => h('li', { class: 'badge locked' }, [h('strong', {}, '???'), ` ${badge.hint}`])),
     ]),
   );
 }

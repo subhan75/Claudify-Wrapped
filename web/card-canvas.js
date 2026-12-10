@@ -5,6 +5,10 @@ export const CARD_WIDTH = 1080;
 export const CARD_HEIGHT = 1920;
 
 const PAGE = { left: 90, width: 900, top: 90, bottom: 80 };
+const BADGE = { height: 96, gap: 12, padX: 30, padY: 12, star: 58, name: 36, proof: 28 };
+// The year strip: 53 week columns of 7 days.
+const STRIP = { title: 'YOUR YEAR, DAY BY DAY', label: 26, labelGap: 12, grid: 88, gap: 3, columns: 53 };
+STRIP.height = STRIP.label + STRIP.labelGap + STRIP.grid;
 const STAMP_TILT = (-8 * Math.PI) / 180;
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const font = (weight, size) => `${weight} ${size}px ${FONT}`;
@@ -92,17 +96,17 @@ export function drawCard(ctx, model, palette) {
     y += height + gap;
   }
 
-  lines('header', [model.header], { size: 52, weight: 700, color: palette.muted, lineHeight: 62, gap: 44, spacing: '2px' });
+  lines('header', [model.header], { size: 52, weight: 700, color: palette.muted, lineHeight: 62, gap: 32, spacing: '2px' });
 
   if (model.archetype) {
-    const { size, lines: wrapped } = fit(ctx, model.archetype, { weight: 900, max: 150, min: 72, width: PAGE.width, maxLines: 2 });
+    const { size, lines: wrapped } = fit(ctx, model.archetype, { weight: 900, max: 132, min: 72, width: PAGE.width, maxLines: 2 });
     fonts.archetype = size;
     lines('archetype', wrapped, { size, weight: 900, color: palette.accent, lineHeight: Math.round(size * 1.04), gap: 22 });
   }
 
   if (model.subtitle) {
     const { size, lines: wrapped } = fit(ctx, model.subtitle, { weight: 400, max: 50, min: 30, width: PAGE.width, maxLines: 1 });
-    lines('subtitle', wrapped, { size, weight: 400, color: palette.muted, lineHeight: Math.round(size * 1.25), gap: 46 });
+    lines('subtitle', wrapped, { size, weight: 400, color: palette.muted, lineHeight: Math.round(size * 1.25), gap: 36 });
   } else if (zones.archetype) {
     y += 24;
   }
@@ -130,35 +134,52 @@ export function drawCard(ctx, model, palette) {
     texts.push(item.value, ...labels[index]);
   });
   zones.big = { left: PAGE.left, right: PAGE.left + PAGE.width, top: y, bottom: y + boxHeight };
-  y += boxHeight + 46;
+  y += boxHeight + 36;
 
   if (model.hero) {
-    const { size, lines: wrapped } = fit(ctx, model.hero, { weight: 800, max: 62, min: 44, width: PAGE.width, maxLines: 3 });
+    const { size, lines: wrapped } = fit(ctx, model.hero, { weight: 800, max: 56, min: 44, width: PAGE.width, maxLines: 3 });
     fonts.hero = size;
-    lines('hero', wrapped, { size, weight: 800, color: palette.ink, lineHeight: Math.round(size * 1.2), gap: 38 });
+    lines('hero', wrapped, { size, weight: 800, color: palette.ink, lineHeight: Math.round(size * 1.2), gap: 30 });
   }
 
-  const badgeTop = y;
-  let badgeWidest = 0;
-  model.badges.forEach((badge) => {
-    const { size, lines: wrapped } = fit(ctx, `★ ${badge}`, { weight: 700, max: 46, min: 30, width: PAGE.width - 40, maxLines: 1 });
-    ctx.font = font(700, size);
-    const full = ctx.measureText(wrapped[0]).width;
-    const star = ctx.measureText('★ ').width;
-    // The star is drawn in the accent colour, the name in ink.
-    ctx.textAlign = 'left';
-    ctx.fillStyle = palette.accent;
-    ctx.fillText('★', centre - full / 2, y + 29);
-    ctx.fillStyle = palette.ink;
-    ctx.fillText(wrapped[0].slice(2), centre - full / 2 + star, y + 29);
-    ctx.textAlign = 'center';
-    texts.push(wrapped[0]);
-    badgeWidest = Math.max(badgeWidest, full);
-    y += 58 + 10;
-  });
+  // Badges: one box each, the name in ink and the proof line, with the person's number, under it.
   if (model.badges.length) {
-    y -= 10;
-    zones.badges = { left: centre - badgeWidest / 2, right: centre + badgeWidest / 2, top: badgeTop, bottom: y };
+    const badgeTop = y;
+    model.badges.forEach((badge) => {
+      const textLeft = PAGE.left + BADGE.padX + BADGE.star;
+      const textWidth = PAGE.width - BADGE.padX * 2 - BADGE.star;
+      const name = fit(ctx, badge.name, { weight: 800, max: BADGE.name, min: 26, width: textWidth, maxLines: 1 });
+      const proof = badge.proof ? fit(ctx, badge.proof, { weight: 400, max: BADGE.proof, min: 22, width: textWidth, maxLines: 1 }) : null;
+      ctx.fillStyle = palette.panel;
+      ctx.strokeStyle = palette.accent;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(PAGE.left + 1.5, y + 1.5, PAGE.width - 3, BADGE.height - 3, 22);
+      ctx.fill();
+      ctx.globalAlpha = 0.55;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = palette.accent;
+      ctx.font = font(700, 40);
+      ctx.fillText('★', PAGE.left + BADGE.padX - 4, y + BADGE.height / 2);
+      const nameY = proof ? y + BADGE.padY + BADGE.name / 2 + 2 : y + BADGE.height / 2;
+      ctx.fillStyle = palette.ink;
+      ctx.font = font(800, name.size);
+      ctx.fillText(name.lines[0], textLeft, nameY);
+      texts.push(name.lines[0]);
+      if (proof) {
+        ctx.fillStyle = palette.muted;
+        ctx.font = font(400, proof.size);
+        ctx.fillText(proof.lines[0], textLeft, y + BADGE.height - BADGE.padY - BADGE.proof / 2);
+        texts.push(proof.lines[0]);
+      }
+      ctx.textAlign = 'center';
+      y += BADGE.height + BADGE.gap;
+    });
+    y -= BADGE.gap;
+    zones.badges = { left: PAGE.left, right: PAGE.left + PAGE.width, top: badgeTop, bottom: y };
+    y += 28;
   }
 
   // The footer is pinned to the bottom; the stamp sits in the space between.
@@ -169,6 +190,17 @@ export function drawCard(ctx, model, palette) {
   const noteLine = note ? Math.round(note.size * 1.3) : 0;
   const footerHeight = footer.lines.length * footerLine + (note ? 16 + note.lines.length * noteLine : 0);
   const footerTop = CARD_HEIGHT - PAGE.bottom - footerHeight;
+
+  // The activity strip is drawn only when the stamp still fits at a readable size under it.
+  if (model.activity) {
+    const room = footerTop - y - STRIP.height - 50;
+    if (layoutStamp(ctx, model.stamp, room).fits) {
+      drawStrip(ctx, model.activity, y, palette);
+      texts.push(STRIP.title, model.activity.label);
+      zones.activity = { left: PAGE.left, right: PAGE.left + PAGE.width, top: y, bottom: y + STRIP.height };
+      y += STRIP.height;
+    }
+  }
 
   const available = footerTop - y - 50;
   const stamp = layoutStamp(ctx, model.stamp, available);
@@ -187,6 +219,41 @@ export function drawCard(ctx, model, palette) {
 }
 
 const STAMP = { border: 14, padX: 30, padY: 26 };
+// Below this the stamp is too small to read at a quarter size.
+const STAMP_MIN = 48;
+
+/** Draws the year strip: a title and the count of active days, over one cell per day. */
+function drawStrip(ctx, activity, top, palette) {
+  ctx.save();
+  ctx.font = font(700, STRIP.label);
+  ctx.letterSpacing = '2px';
+  ctx.fillStyle = palette.muted;
+  ctx.textAlign = 'left';
+  ctx.fillText(STRIP.title, PAGE.left, top + STRIP.label / 2);
+  ctx.textAlign = 'right';
+  ctx.fillText(activity.label.toUpperCase(), PAGE.left + PAGE.width, top + STRIP.label / 2);
+  ctx.letterSpacing = '0px';
+  const gridTop = top + STRIP.label + STRIP.labelGap;
+  const cell = (PAGE.width - (STRIP.columns - 1) * STRIP.gap) / STRIP.columns;
+  const size = Math.min(cell, (STRIP.grid - 6 * STRIP.gap) / 7);
+  activity.cells.forEach((value, index) => {
+    if (value === null) return;
+    const column = Math.floor(index / 7);
+    const row = index % 7;
+    ctx.fillStyle = value ? mix(palette.panel, palette.accent, value) : palette.panel;
+    ctx.beginPath();
+    ctx.roundRect(PAGE.left + column * (cell + STRIP.gap), gridTop + row * (size + STRIP.gap), cell, size, 3);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+/** A colour part of the way from one hex colour to another. */
+function mix(from, to, amount) {
+  const rgb = (hex) => hex.slice(1).match(/../g).map((x) => parseInt(x, 16));
+  const [a, b] = [rgb(from), rgb(to)];
+  return `rgb(${a.map((value, i) => Math.round(value + (b[i] - value) * amount)).join(', ')})`;
+}
 
 /** Picks the biggest stamp text that fits the space, tilted, between the badges and the footer. */
 function layoutStamp(ctx, text, available) {
@@ -203,8 +270,11 @@ function layoutStamp(ctx, text, available) {
     const lineHeight = Math.round(size * 1.05);
     const height = wrapped.length * lineHeight + 2 * STAMP.padY + 2 * STAMP.border;
     const tiltedHeight = PAGE.width * sin + height * cos;
-    result = { size, lines: wrapped, lineHeight, height };
-    if (wrapped.every((line) => ctx.measureText(line).width <= innerWidth) && tiltedHeight <= available) break;
+    result = { size, lines: wrapped, lineHeight, height, fits: false };
+    if (wrapped.every((line) => ctx.measureText(line).width <= innerWidth) && tiltedHeight <= available) {
+      result.fits = size >= STAMP_MIN;
+      break;
+    }
   }
   result.bounds = (cx, cy) => {
     const half = { w: PAGE.width / 2, h: result.height / 2 };

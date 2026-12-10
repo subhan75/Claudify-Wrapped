@@ -120,7 +120,7 @@ export function buildStats(claude, git, { year }) {
     basis: kind ? { kind, label } : null,
     totals: { activeDays: metrics.activeDays },
     archetype: deck === 'rookie' ? { ...ROOKIE, hint: null, evidence: [], qualified: [] } : pickArchetype(metrics),
-    achievements: buildAchievements(metrics),
+    achievements: null,
     moments: { day: biggestDay(basis), saga: saga(prompts, sessions, basis) },
     nextYear: nextYear(prompts, metrics),
     file: buildFile(year, { prompts, sessions, basis }, metrics.sessions),
@@ -151,6 +151,7 @@ export function buildStats(claude, git, { year }) {
 
   const clock = buildClock([...basis, ...prompts]);
   if (clock) stats.clock = clock;
+  stats.achievements = buildAchievements(metrics, { peakHour: clock?.peakHour, basisKind: kind });
 
   if (metrics.sessions !== undefined) {
     stats.toolbox = {

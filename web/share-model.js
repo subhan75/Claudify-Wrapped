@@ -1,11 +1,11 @@
 // What the share screen puts on the card and in the post: Claude's lines, the person's own
 // edits on top, and the safety net over everything. Pure, so it can be tested without a page.
 
-import { cardModel } from './lib.js';
+import { cardModel, defaultBadgeIds } from './lib.js';
 import { scrubShare } from './safety.js';
 
 // Longest the person can type in each field, so it always fits.
-export const FIELD_LIMITS = { hero: 110, subtitle: 40, badge: 30, post: 1500 };
+export const FIELD_LIMITS = { hero: 110, subtitle: 40, post: 1500 };
 
 /** Names kept out of everything shared, minus the ones the person chose to allow. */
 export const blockedNames = (stats, unhidden = new Set()) => stats.privateNames.filter((name) => !unhidden.has(name));
@@ -16,26 +16,29 @@ export function defaults(stats, mode, narration) {
   return {
     hero: model.hero ?? '',
     subtitle: model.subtitle ?? '',
-    badges: [...model.badges],
+    badgeIds: defaultBadgeIds(stats.achievements),
     post: narration?.[mode]?.post ?? '',
   };
 }
 
-/** The fields with the person's edits laid over Claude's lines. */
+/**
+ * The fields with the person's edits laid over Claude's lines. Badges are chosen, not typed:
+ * `badgeIds` lists the earned badges to show, in order.
+ */
 export function fieldsFor(stats, mode, narration, edits = {}) {
   const base = defaults(stats, mode, narration);
   return {
     hero: edits.hero ?? base.hero,
     subtitle: edits.subtitle ?? base.subtitle,
-    badges: base.badges.map((badge, index) => edits.badges?.[index] ?? badge),
+    badgeIds: edits.badgeIds ?? base.badgeIds,
     post: edits.post ?? base.post,
   };
 }
 
 /** The card as it will be drawn and saved, with the safety net applied, and what it took out. */
 export function finalCard(stats, mode, narration, edits, blocked) {
-  const base = cardModel(stats, mode, narration);
   const fields = fieldsFor(stats, mode, narration, edits);
+  const base = cardModel(stats, mode, narration, fields.badgeIds);
   const removed = [];
   const clean = (text) => {
     const result = scrubShare(text, blocked);
@@ -46,7 +49,8 @@ export function finalCard(stats, mode, narration, edits, blocked) {
     ...base,
     hero: clean(fields.hero) || null,
     subtitle: clean(fields.subtitle) || null,
-    badges: fields.badges.map(clean).filter(Boolean),
+    // Badge words come from the rules, never from the person, but the net goes over them too.
+    badges: base.badges.map(({ name, proof }) => ({ name: clean(name), proof: clean(proof) })),
   };
   return { model, removed };
 }

@@ -4,7 +4,7 @@
 
 import { renderCard } from './card-canvas.js';
 import { h } from './dom.js';
-import { MODES, PALETTES, VOICE_MODES } from './lib.js';
+import { allBadges, badgesFor, CARD_BADGES, MODES, PALETTES, VOICE_MODES } from './lib.js';
 import { describeRemoved, isBlockable, nameKey } from './safety.js';
 import { blockedNames, defaults, FIELD_LIMITS, finalCard, finalPost, tagSuggestion, wordCount } from './share-model.js';
 
@@ -28,6 +28,8 @@ export function buildShare(ctx) {
   const state = (ctx.share ??= { edits: { celebrate: {}, roast: {}, spicy: {} }, unhidden: new Set(), confirmed: false, status: '' });
   const modes = VOICE_MODES;
   const edits = () => state.edits[ctx.mode];
+  // What the card is drawn from in a voice: its text edits plus the badges, which every voice shares.
+  const cardEdits = (mode) => ({ ...state.edits[mode], badgeIds: state.badgeIds });
 
   const preview = sized(h('canvas', { class: 'share-canvas', 'data-preview': '' }), PREVIEW_SCALE, `${MODES[ctx.mode].label} story card preview`);
   const thumbs = Object.fromEntries(modes.map((mode) => [mode, sized(h('canvas', { class: 'share-canvas', 'data-thumb': mode }), THUMB_SCALE, `${MODES[mode].label} card`)]));
@@ -56,17 +58,65 @@ export function buildShare(ctx) {
   hero.field.setAttribute('rows', '3');
   const subtitle = input('field-subtitle', 'Line under your archetype', FIELD_LIMITS.subtitle, (value) => touch(() => { edits().subtitle = value; }),
     { hint: 'small text near the top', zone: 'subtitle' });
-  const badgeCount = Math.min(3, ctx.stats.achievements.unlocked.length);
-  const badges = Array.from({ length: badgeCount }, (_, index) => {
-    const field = h('input', { type: 'text', id: `field-badge-${index}`, maxlength: FIELD_LIMITS.badge, 'aria-label': `Badge ${index + 1}` });
-    field.addEventListener('input', () => touch(() => { (edits().badges ??= [])[index] = field.value; }));
-    return { field };
-  });
-  const badgeRow = badgeCount
-    ? h('div', { class: 'field', 'data-zone': 'badges', role: 'group', 'aria-labelledby': 'badges-label' },
-      h('span', { class: 'label', id: 'badges-label' }, 'Badges', h('small', {}, ' · the tags under the main line')),
-      h('div', { class: 'badge-row' }, badges.map((b) => b.field)))
+  // ---- badges: chosen and ordered, never typed ----
+  // The choice is the same in every voice: badges are facts, not tone.
+  const earned = allBadges(ctx.stats.achievements);
+  const realCount = ctx.stats.achievements.unlocked.length;
+  const chosenIds = () => badgesFor(ctx.stats.achievements, state.badgeIds).map((b) => b.id);
+  const setBadges = (ids) => touch(() => { state.badgeIds = ids; });
+  const picker = earned.length
+    ? h('div', { class: 'picker', 'data-zone': 'badges', role: 'group', 'aria-labelledby': 'picker-title', 'data-picker': '' })
     : null;
+
+  function pickRow(badge, chosen) {
+    const at = chosen.indexOf(badge.id);
+    const on = at >= 0;
+    const box = h('input', { type: 'checkbox', id: `badge-${badge.id}`, 'data-key': `pick-${badge.id}` });
+    box.checked = on;
+    box.disabled = !on && chosen.length >= CARD_BADGES;
+    box.addEventListener('change', () => setBadges(box.checked ? [...chosen, badge.id] : chosen.filter((id) => id !== badge.id)));
+    const move = (by, symbol, label) => {
+      const target = at + by;
+      return h('button', {
+        type: 'button', 'data-key': `${by < 0 ? 'up' : 'down'}-${badge.id}`, 'aria-label': `Move ${badge.name} ${label}`,
+        disabled: target < 0 || target >= chosen.length,
+        onclick: () => {
+          const next = [...chosen];
+          [next[at], next[target]] = [next[target], next[at]];
+          setBadges(next);
+        },
+      }, symbol);
+    };
+    return h('div', { class: `pick${on ? ' on' : ''}`, 'data-badge': badge.id },
+      box,
+      h('label', { for: `badge-${badge.id}` },
+        h('span', { class: 'pick-name' }, on ? h('span', { class: 'pos', 'aria-hidden': 'true' }, String(at + 1)) : null, badge.name),
+        h('span', { class: 'pick-proof' }, badge.proof)),
+      h('div', { class: 'moves' }, on ? [move(-1, '↑', 'up'), move(1, '↓', 'down')] : null));
+  }
+
+  function drawPicker() {
+    if (!picker) return;
+    const focused = document.activeElement?.dataset?.key;
+    const chosen = chosenIds();
+    const listed = (list) => list.filter((badge) => !chosen.includes(badge.id)).map((badge) => pickRow(badge, chosen));
+    const more = listed(ctx.stats.achievements.unlocked);
+    const everyday = listed(ctx.stats.achievements.everyday ?? []);
+    const full = chosen.length >= CARD_BADGES;
+    // Nested lists and gaps are flattened here, as h() does for its children.
+    picker.replaceChildren(...[
+      h('div', { class: 'picker-head' },
+        h('h3', { id: 'picker-title' }, 'Your badges'),
+        h('span', { class: 'count', 'data-badge-count': '' }, `${chosen.length} of ${CARD_BADGES} on the card${full && earned.length > chosen.length ? ' · untick one to swap' : ''}`)),
+      h('p', { class: 'note' }, `${realCount ? `You earned ${realCount} ${realCount === 1 ? 'badge' : 'badges'}.` : 'No rare badges yet, so your everyday ones fill the card.'} Tick up to ${CARD_BADGES} to show, and use the arrows to set their order.`),
+      h('p', { class: 'group-label' }, 'On your card'),
+      chosen.length ? chosen.map((id) => pickRow(earned.find((badge) => badge.id === id), chosen)) : h('p', { class: 'note' }, 'None yet. Tick a badge below.'),
+      more.length ? [h('p', { class: 'group-label' }, 'More you earned'), more] : null,
+      everyday.length ? [h('p', { class: 'group-label' }, 'Everyday badges'), everyday] : null,
+      h('button', { type: 'button', class: 'reset-badges', onclick: () => setBadges(undefined) }, 'Reset to the best three'),
+    ].flat(Infinity).filter(Boolean));
+    if (focused) picker.querySelector(`[data-key="${focused}"]:not(:disabled)`)?.focus();
+  }
   const post = input('field-post', 'Your post', FIELD_LIMITS.post, (value) => touch(() => { edits().post = value; }), { tag: 'textarea' });
 
   // ---- safety ----
@@ -104,7 +154,7 @@ export function buildShare(ctx) {
   const confirmedHeaders = { 'x-claudify-confirmed': 'yes' };
   const current = () => {
     const blocked = blockedNames(ctx.stats, state.unhidden);
-    return { blocked, card: finalCard(ctx.stats, ctx.mode, ctx.narration, edits(), blocked), post: finalPost(ctx.stats, ctx.mode, ctx.narration, edits(), blocked) };
+    return { blocked, card: finalCard(ctx.stats, ctx.mode, ctx.narration, cardEdits(ctx.mode), blocked), post: finalPost(ctx.stats, ctx.mode, ctx.narration, edits(), blocked) };
   };
 
   async function saveCard() {
@@ -186,16 +236,16 @@ export function buildShare(ctx) {
     };
     set(hero.field, e.hero, base.hero);
     set(subtitle.field, e.subtitle, base.subtitle);
-    badges.forEach(({ field }, index) => set(field, e.badges?.[index], base.badges[index] ?? ''));
     set(post.field, e.post, base.post);
     post.field.placeholder = base.post ? '' : 'Claude is still writing your post. It will appear here.';
   }
 
   function redraw() {
     syncFields();
+    drawPicker();
     const blocked = blockedNames(ctx.stats, state.unhidden);
     for (const mode of modes) {
-      const { model } = finalCard(ctx.stats, mode, ctx.narration, state.edits[mode], blocked);
+      const { model } = finalCard(ctx.stats, mode, ctx.narration, cardEdits(mode), blocked);
       renderCard(thumbs[mode], model, PALETTES[mode]);
     }
     const { card, post: finished } = current();
@@ -240,7 +290,7 @@ export function buildShare(ctx) {
     });
     highlight.hidden = false;
   }
-  const editorFields = [subtitle.row, hero.row, badgeRow].filter(Boolean);
+  const editorFields = [subtitle.row, hero.row, picker].filter(Boolean);
   for (const row of editorFields) {
     const on = () => { activeZone = row.dataset.zone; placeHighlight(); };
     const off = () => {
@@ -283,8 +333,8 @@ export function buildShare(ctx) {
         h('div', { class: 'editor-head' },
           h('h2', {}, 'Edit your card'),
           h('p', { class: 'note' }, 'Every box below is a line on the card. Type and the card updates as you go. ', h('span', { class: 'live' }, 'Live preview'))),
-        editorFields, reset,
-        h('p', { class: 'note' }, 'The archetype, numbers and stamp come from your data, so they can’t be edited.'),
+        subtitle.row, hero.row, reset, picker,
+        h('p', { class: 'note' }, 'The archetype, numbers, badge proof lines and stamp come from your data, so they can’t be edited.'),
         removedNote)),
     postSection,
     warning,

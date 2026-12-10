@@ -73,72 +73,104 @@
     "qualified": []
   },
   "achievements": {
-    "total": 16,
-    "unlocked": [],
+    "total": 15,
+    "unlocked": [
+      {
+        "id": "streak",
+        "name": "Streak",
+        "proof": "Coded 8 days in a row",
+        "value": 8,
+        "strength": 0.5714285714285714
+      }
+    ],
+    "everyday": [
+      {
+        "id": "showed-up",
+        "name": "Showed Up",
+        "proof": "Coded with Claude on 10 days",
+        "value": 10
+      },
+      {
+        "id": "shipped-it",
+        "name": "Shipped It",
+        "proof": "22 commits made with Claude",
+        "value": 22
+      },
+      {
+        "id": "peak-hours",
+        "name": "Peak Hours",
+        "proof": "Most active at 9am",
+        "value": 9
+      },
+      {
+        "id": "in-conversation",
+        "name": "In Conversation",
+        "proof": "Sent Claude 5 prompts",
+        "value": 5
+      },
+      {
+        "id": "grateful",
+        "name": "Grateful",
+        "proof": "Thanked Claude 1 time",
+        "value": 1
+      }
+    ],
     "locked": [
       {
-        "id": "marie-kondo",
-        "hint": "Delete far more than you add, in one go."
+        "id": "big-cleanup",
+        "hint": "Delete far more than you add, in one commit."
       },
       {
-        "id": "subagent-swarm",
-        "hint": "Send in a crowd of helpers at once."
+        "id": "team-lead",
+        "hint": "Send a team of subagents into one session."
       },
       {
-        "id": "comeback",
-        "hint": "Keep going back to a broken file until it gives in."
+        "id": "didnt-give-up",
+        "hint": "Keep going back to a broken file until it works."
       },
       {
         "id": "absolutely-right",
-        "hint": "Be right. Very often."
+        "hint": "Hear Claude say it, again and again."
       },
       {
-        "id": "iron-streak",
-        "hint": "Show up two weeks running."
+        "id": "holiday-shift",
+        "hint": "Commit on a public holiday."
       },
       {
-        "id": "holiday-hacker",
-        "hint": "Commit when everyone else is celebrating."
+        "id": "interrupter",
+        "hint": "Stop Claude mid-answer. Often."
       },
       {
-        "id": "esc-enthusiast",
-        "hint": "Cut me off. A lot."
+        "id": "says-please",
+        "hint": "Say please to Claude."
       },
       {
-        "id": "polite",
-        "hint": "Mind your manners."
+        "id": "marathon-talker",
+        "hint": "Talk until Claude’s memory fills up."
       },
       {
-        "id": "context-overflow",
-        "hint": "Talk until I run out of room."
+        "id": "3am-club",
+        "hint": "Commit between 3 and 4am."
       },
       {
-        "id": "three-am",
-        "hint": "Some commits only happen in the dark."
+        "id": "friday-shipper",
+        "hint": "Ship on Friday evenings."
       },
       {
-        "id": "ship-it-friday",
-        "hint": "Friday evenings are for shipping."
+        "id": "polyglot",
+        "hint": "Write in several languages in one week."
       },
       {
-        "id": "polyglot-week",
-        "hint": "Speak many languages in seven days."
-      },
-      {
-        "id": "monorepo-mood",
-        "hint": "Touch everything at once."
+        "id": "giant-commit",
+        "hint": "Change a lot of files in one commit."
       },
       {
         "id": "skill-collector",
-        "hint": "Teach me a few tricks."
+        "hint": "Use several Claude Code skills."
       },
       {
-        "id": "commit-poet",
-        "hint": "Write a commit message worth reading."
-      },
-      {
-        "id": "hello-world",
-        "hint": "Everyone starts somewhere."
+        "id": "commit-storyteller",
+        "hint": "Write a long commit message."
       }
     ]
   },

@@ -65,6 +65,9 @@ button { cursor: pointer; }
 .badge { background: var(--panel); border-radius: 12px; padding: 0.8rem; font-size: 0.95rem; }
 .badge.unlocked { font-weight: 700; border: 2px solid var(--accent); }
 .badge.locked { color: var(--muted); }
+.badge.unlocked { display: flex; flex-direction: column; gap: 0.15rem; }
+.badge .proof { font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+.badge.everyday { border-style: dashed; }
 
 .stamp { align-self: flex-start; transform: rotate(-4deg); border: 4px solid var(--accent); color: var(--accent); padding: 0.4rem 1rem; font-weight: 800; letter-spacing: 0.04em; margin: 0.5rem 0; }
 .signature { font-style: italic; margin: 0; }
@@ -102,8 +105,25 @@ button { cursor: pointer; }
 .field small { font-weight: 400; color: var(--muted); }
 .field input, .field textarea, .post-section textarea { background: var(--panel); border: 1px solid var(--muted); border-radius: 8px; padding: 0.5rem 0.6rem; width: 100%; font: inherit; }
 .field input:focus, .field textarea:focus, .post-section textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-.badge-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
-@media (max-width: 760px) { .badge-row { grid-template-columns: 1fr; } }
+
+/* Choosing badges for the card */
+.picker { border: 1px solid color-mix(in srgb, var(--muted) 50%, transparent); border-radius: 12px; padding: 0.8rem 0.9rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.picker-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem; flex-wrap: wrap; }
+.picker-head h3 { margin: 0; font-size: 1.05rem; }
+.picker .count { font-size: 0.85rem; font-weight: 700; color: var(--accent); }
+.picker .group-label { margin: 0.3rem 0 0; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.pick { display: grid; grid-template-columns: auto 1fr auto; gap: 0.7rem; align-items: center; padding: 0.45rem 0.6rem; border-radius: 10px; background: color-mix(in srgb, var(--panel) 60%, transparent); border: 2px solid transparent; }
+.pick.on { border-color: var(--accent); background: var(--panel); }
+.pick input { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); }
+.pick label { display: flex; flex-direction: column; cursor: pointer; min-width: 0; }
+.pick input:disabled + label { opacity: 0.55; cursor: default; }
+.pick-name { font-weight: 700; line-height: 1.2; }
+.pick-proof { font-size: 0.85rem; color: var(--muted); line-height: 1.25; }
+.pick .pos { font-size: 0.75rem; font-weight: 800; background: var(--accent); color: var(--bg); border-radius: 999px; padding: 0 0.45rem; margin-right: 0.35rem; }
+.moves { display: flex; gap: 0.3rem; }
+.moves button { width: 2rem; height: 2rem; border-radius: 8px; border: 1px solid var(--accent); background: transparent; font-weight: 800; }
+.moves button:disabled { opacity: 0.3; cursor: default; }
+.share-editor .reset-badges { align-self: flex-start; }
 
 /* Try the other voices */
 .mode-row { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
@@ -135,7 +155,7 @@ button { cursor: pointer; }
 .unhide[open] summary { margin-bottom: 0.5rem; }
 .unhide .check { padding: 0.15rem 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-.actions button, .share-editor > button { background: var(--panel); border: 1px solid var(--accent); border-radius: 999px; padding: 0.55rem 1.2rem; font-weight: 600; }
+.actions button, .share-editor > button, .picker .reset-badges { background: var(--panel); border: 1px solid var(--accent); border-radius: 999px; padding: 0.55rem 1.2rem; font-weight: 600; }
 .actions .primary { background: var(--accent); color: var(--bg); }
 .actions button:disabled { opacity: 0.4; cursor: not-allowed; }
 button.link { background: none; border: 0; color: var(--accent); text-decoration: underline; padding: 0; }

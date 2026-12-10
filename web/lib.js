@@ -246,11 +246,38 @@ export function dareCardModel(stats, voice, strictHero) {
   };
 }
 
+/** The year as cells for the card, with the count of active days, or null with no activity. */
+function activityStrip(stats) {
+  const days = stats.file?.days;
+  if (!days || !Object.keys(days).length) return null;
+  const count = stats.totals.activeDays;
+  return { cells: yearGrid(stats.year, days), label: `${fmt(count)} active ${count === 1 ? 'day' : 'days'}` };
+}
+
+// ---- Badges on the card ------------------------------------------------------
+
+/** The most badges the story card has room for. */
+export const CARD_BADGES = 3;
+
+/** Every badge the person can put on the card: earned ones strongest first, then everyday ones. */
+export const allBadges = (achievements) => [...(achievements?.unlocked ?? []), ...(achievements?.everyday ?? [])];
+
+/** The card's badges before the person chooses: the strongest, topped up with everyday ones. */
+export const defaultBadgeIds = (achievements) => allBadges(achievements).slice(0, CARD_BADGES).map((badge) => badge.id);
+
+/** The chosen badges in order: only earned ones, no repeats, never more than the card holds. */
+export function badgesFor(achievements, ids) {
+  const byId = new Map(allBadges(achievements).map((badge) => [badge.id, badge]));
+  const chosen = (ids ?? defaultBadgeIds(achievements)).filter((id, index, list) => byId.has(id) && list.indexOf(id) === index);
+  return chosen.slice(0, CARD_BADGES).map((id) => ({ id, name: byId.get(id).name, proof: byId.get(id).proof }));
+}
+
 /**
- * Everything on the card. Only numbers, the archetype and badge names are used:
+ * Everything on the card. Only numbers, the archetype and badges are used:
  * never a repository, a path or any of the user's words.
+ * badgeIds: the badges the person chose, in order; leave it out for the default three.
  */
-export function cardModel(stats, mode, narration) {
+export function cardModel(stats, mode, narration, badgeIds) {
   const { totals, archetype, achievements, basis } = stats;
   const big = [];
   if (totals.lines !== undefined) big.push({ value: fmt(totals.lines), label: basis?.kind === 'claude' ? 'lines with Claude' : 'lines shipped' });
@@ -268,7 +295,9 @@ export function cardModel(stats, mode, narration) {
     subtitle: archetype?.hint ? `with a hint of ${archetype.hint.name.replace(/^The /, '')}` : null,
     big,
     hero: hero ? hero.card : null,
-    badges: achievements.unlocked.slice(0, 3).map((badge) => badge.name),
+    badges: badgesFor(achievements, badgeIds).map(({ name, proof }) => ({ name, proof })),
+    // The shape of the year, day by day. No dates: the card carries none.
+    activity: activityStrip(stats),
     stamp,
     footer: 'Get your review: /claudify-wrapped',
   };

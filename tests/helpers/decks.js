@@ -79,3 +79,13 @@ export function withHostileText(source) {
   copy.file.firstPrompt = { ...copy.file.firstPrompt, text: MALICIOUS };
   return copy;
 }
+
+/** Three earned badges, shaped as the stats engine builds them, strongest first. */
+export const THREE_BADGES = [
+  { id: '3am-club', name: '3am Club', proof: '7 commits between 3 and 4am', value: 7, strength: 1 },
+  { id: 'streak', name: 'Streak', proof: 'Coded 21 days in a row', value: 21, strength: 1 },
+  { id: 'big-cleanup', name: 'Big Cleanup', proof: 'Deleted 4,210 more lines than you added in one commit', value: 4210, strength: 1 },
+];
+
+/** A fourth one, to show the card never holds more than three. */
+export const FOURTH_BADGE = { id: 'says-please', name: 'Says Please', proof: 'Said please 412 times', value: 412, strength: 1 };

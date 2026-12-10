@@ -4,7 +4,7 @@ import { cardModel } from '../../web/lib.js';
 import { describeRemoved, isBlockable, scrubShare } from '../../web/safety.js';
 import { blockedNames, defaults, fieldsFor, finalCard, finalPost, tagSuggestion, wordCount } from '../../web/share-model.js';
 import { buildFacts } from '../../src/narrate/facts.js';
-import { fullStats } from '../helpers/decks.js';
+import { FOURTH_BADGE, fullStats, THREE_BADGES } from '../helpers/decks.js';
 import { fullDraft } from '../helpers/narration.js';
 
 const NAMES = ['alpha-app', 'Paper_Lantern', 'Code', 'secret-client-app'];
@@ -65,7 +65,7 @@ test('what was removed is described in plain words', () => {
 /** The made-up user, with exactly three badges earned. */
 function withThreeBadges() {
   const stats = fullStats();
-  stats.achievements.unlocked = ['3am Club', 'Iron Streak', 'Marie Kondo'].map((name, i) => ({ id: String(i), name }));
+  stats.achievements.unlocked = [...THREE_BADGES, FOURTH_BADGE];
   return stats;
 }
 
@@ -75,14 +75,20 @@ test('the card and the post start from Claude’s lines, and edits go on top', (
   const base = defaults(stats, 'roast', narration);
   assert.equal(base.hero, narration.roast.hero);
   assert.equal(base.post, narration.roast.post);
-  assert.deepEqual(base.badges, ['3am Club', 'Iron Streak', 'Marie Kondo']);
+  // The strongest three, before the person chooses.
+  assert.deepEqual(base.badgeIds, ['3am-club', 'streak', 'big-cleanup']);
 
-  const edited = fieldsFor(stats, 'roast', narration, { hero: 'My own line', badges: [undefined, 'Edited badge'] });
+  const edited = fieldsFor(stats, 'roast', narration, { hero: 'My own line', badgeIds: ['says-please', '3am-club'] });
   assert.equal(edited.hero, 'My own line');
-  assert.equal(edited.badges[0], base.badges[0]);
-  assert.equal(edited.badges[1], 'Edited badge');
-  // A badge that was not earned cannot be added by editing.
-  assert.equal(fieldsFor(stats, 'roast', narration, { badges: ['a', 'b', 'c', 'Fake badge'] }).badges.length, 3);
+  assert.deepEqual(edited.badgeIds, ['says-please', '3am-club']);
+  const { model } = finalCard(stats, 'roast', narration, edited, []);
+  assert.deepEqual(model.badges, [
+    { name: 'Says Please', proof: 'Said please 412 times' },
+    { name: '3am Club', proof: '7 commits between 3 and 4am' },
+  ]);
+  // Badges are chosen, never typed: one that was not earned, a repeat, or a fourth cannot get on the card.
+  const sneaky = finalCard(stats, 'roast', narration, { badgeIds: ['fake', 'streak', 'streak', '3am-club', 'big-cleanup', 'says-please'] }, []);
+  assert.deepEqual(sneaky.model.badges.map((b) => b.name), ['Streak', '3am Club', 'Big Cleanup']);
   assert.equal(edited.post, base.post);
   // Without narration the post is empty: there is nothing to share yet.
   assert.equal(defaults(stats, 'roast', undefined).post, '');
@@ -95,13 +101,12 @@ test('every line on the card and in the post goes through the safety net, but nu
   const edits = {
     hero: 'Mail dev@example.com about alpha-app',
     subtitle: 'see https://example.com',
-    badges: ['Key sk-ant-api03-AbCdEfGhIjKlMnOpQrStUv', 'Fine badge', 'C:\\Users\\dev\\app'],
     post: 'My post about secret-client-app, at src/index.js, mail dev@example.com.',
   };
   const { model, removed } = finalCard(stats, 'celebrate', narration, edits, blocked);
   const all = JSON.stringify(model);
   for (const secret of ['dev@example.com', 'alpha-app', 'https://', 'sk-ant', 'C:\\Users']) assert.ok(!all.includes(secret), secret);
-  assert.ok(removed.length >= 5);
+  assert.ok(removed.length >= 3);
   assert.deepEqual(model.big, cardModel(stats, 'celebrate', narration).big);
   assert.equal(model.stamp, cardModel(stats, 'celebrate').stamp);
   assert.equal(model.header, '2026 Wrapped');
