@@ -145,6 +145,23 @@ test('the seal opens only when held: letting go early keeps it shut', async (t) 
   assert.deepEqual(problems, []);
 });
 
+test('holding Space breaks the seal without focusing it first', async (t) => {
+  const { page, problems } = await openDeck(t, browser, DECKS.full, { reducedMotion: 'no-preference' });
+  const file = page.locator('[data-screen=start]');
+  assert.equal(await page.evaluate(() => document.activeElement === document.body), true, 'nothing is focused');
+  await page.keyboard.down(' ');
+  await page.locator('[data-stage=holding]').waitFor({ timeout: 2000 });
+  await page.keyboard.up(' ');
+  assert.equal(await file.getAttribute('data-stage'), 'sealed', 'letting go early keeps it shut');
+
+  await page.keyboard.down(' ');
+  await page.waitForTimeout(1600);
+  await page.keyboard.up(' ');
+  await page.locator('[data-stage=ready]').waitFor({ timeout: 15000 });
+  assert.equal(await page.evaluate(() => scrollY), 0, 'Space did not scroll the page');
+  assert.deepEqual(problems, []);
+});
+
 test('the plan price turns the bill into a multiple, and is remembered', async (t) => {
   const { page, outDir, problems } = await openDeck(t, browser, DECKS.full);
   await page.getByRole('button', { name: 'Read the full review' }).click();

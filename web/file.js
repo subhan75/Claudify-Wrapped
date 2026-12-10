@@ -266,6 +266,7 @@ export function fileScreen(ctx, { ids, reducedMotion, onOpen }) {
     timers.forEach(clearTimeout);
     cancelAnimationFrame(holdFrame);
     removeEventListener('keydown', onKey);
+    removeEventListener('keyup', onKeyUp);
     removeEventListener('pointermove', onTilt);
     if (!withStamp || !wasReady || reducedMotion) { onOpen(); return; }
     stampFinal.classList.add('done');
@@ -274,11 +275,25 @@ export function fileScreen(ctx, { ids, reducedMotion, onOpen }) {
     setTimeout(onOpen, 1250);
   }
 
+  // Space holds the seal from anywhere on the page (Enter too, when the seal has focus).
+  // Other buttons keep their own Space behaviour.
+  const holdKey = (event) => event.key === ' ' || (event.key === 'Enter' && event.target === seal);
+  const onPage = (event) => event.target === document.body || event.target === seal;
+
   function onKey(event) {
+    if (holdKey(event) && onPage(event) && (stage === 'sealed' || stage === 'holding')) {
+      event.preventDefault();
+      if (!event.repeat) startHold();
+      return;
+    }
     if (event.key === 'Enter' && stage === 'ready' && event.target === document.body) {
       event.preventDefault();
       leave(true);
     }
+  }
+
+  function onKeyUp(event) {
+    if (holdKey(event) && onPage(event)) cancelHold();
   }
 
   // A gentle tilt toward the pointer while sealed. Held still over the seal, so it never slides away.
@@ -296,14 +311,8 @@ export function fileScreen(ctx, { ids, reducedMotion, onOpen }) {
   seal.addEventListener('pointerup', cancelHold);
   seal.addEventListener('pointercancel', cancelHold);
   seal.addEventListener('contextmenu', (event) => event.preventDefault());
-  seal.addEventListener('keydown', (event) => {
-    if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) {
-      event.preventDefault();
-      startHold();
-    }
-  });
-  seal.addEventListener('keyup', (event) => { if (event.key === ' ' || event.key === 'Enter') cancelHold(); });
   addEventListener('keydown', onKey);
+  addEventListener('keyup', onKeyUp);
 
   if (reducedMotion) {
     seal.classList.add('broken');
